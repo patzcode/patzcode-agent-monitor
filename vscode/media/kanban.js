@@ -584,6 +584,11 @@ function picker() {
   return `<span class="fwrap">${btn}<div class="pop ppop"><div class="psearch"><input type="search" id="pq" placeholder="Buscar ${P.projects ? 'proyecto' : 'espacio, carpeta o lista'}…" value="${esc(ui.pq)}" autocomplete="off"></div>
     <div class="ppl">${html}</div>${pend}</div></span>`;
 }
+// Copia el nombre del proyecto, lista o carpeta abierto («Mis tareas» no es un nombre que sirva afuera)
+function copyName() {
+  const cur = curProject();
+  return data.current === 'mine' || !cur.name || cur.name === '…' ? '' : `<button class="icon cpname" data-copy="${esc(cur.name)}" data-ok="Nombre copiado" title="Copiar el nombre: ${esc(cur.name)}" aria-label="Copiar el nombre">${IC_COPY}</button>`;
+}
 function pickSelect(id) {
   const p = id === 'mine' ? { id: 'mine', name: P.mine } : data.projects.find(x => x.id === id) || ui.recent.find(r => r.id === id);
   if (!p) return;
@@ -673,7 +678,7 @@ function paint() {
         ${vopt('data-subs="open"', ui.subs === 'open', 'Dentro de la principal, desplegadas', 'clic en «☑ 2/5» las pliega')}` : ''}</div>` : ''}</span>`;
   const nf = nActive();
   const at = new Date(data.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
-  app.innerHTML = `<div class="top"><h1>${P.name}</h1>${picker()}
+  app.innerHTML = `<div class="top"><h1>${P.name}</h1>${picker()}${copyName()}
     <span class="seg"><span class="${ui.mode === 'board' ? 'on' : ''}" data-mode="board" title="Vista tablero">▦ Tablero</span><span class="${ui.mode === 'list' ? 'on' : ''}" data-mode="list" title="Vista lista">☰ Lista</span>${P.overview ? `<span class="${ui.mode === 'projects' ? 'on' : ''}" data-mode="projects" title="Proyectos y sus milestones">◆ Proyectos</span>` : ''}</span>
     <span class="meta" title="${ui.mode === 'projects' ? '' : `${P.many[0].toUpperCase() + P.many.slice(1)} a la vista con los filtros puestos · `}cuenta conectada · última actualización">${ui.mode === 'projects' ? '' : `<b>${total}</b> ${total === 1 ? P.one : P.many} · `}${esc(data.me.name)} · ${at}</span>
     <button id="ref" class="icon" title="Actualizar (también se actualiza solo mientras está a la vista)">↻</button></div>
@@ -940,7 +945,10 @@ app.addEventListener('click', e => {
   const lf = t.closest('[data-lfold]');
   if (lf) { const n = lf.dataset.lfold; ui.lfold[n] = lf.dataset.folded !== '1'; save(); return render(); }
   const cp = t.closest('[data-copy]');
-  if (cp && cp.dataset.copy) return vscode.postMessage({ type: 'copy', text: cp.dataset.copy });
+  if (cp && cp.dataset.copy) {
+    if (cp.dataset.ok) toast('✓ ' + cp.dataset.ok);
+    return vscode.postMessage({ type: 'copy', text: cp.dataset.copy });
+  }
   if (t.closest('select')) return;
   const ic = t.closest('[data-ident]');
   if (ic) {

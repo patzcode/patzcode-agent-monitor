@@ -1,5 +1,9 @@
 # Cambios
 
+## 2026-12-19 · extensión 0.56.6 — copiar el nombre del proyecto
+
+- Tableros: botón de copiar al lado del selector, con el nombre del proyecto, lista, carpeta o espacio abierto (Linear, ClickUp y GitHub).
+
 ## 2026-12-19 · extensión 0.56.5 — avisos al instalar y al actualizar
 
 - Al instalarla o reinstalarla, avisa «Panel 360 está listo» con el botón **Abrir** (la primera vez se abre la bienvenida, sin aviso).

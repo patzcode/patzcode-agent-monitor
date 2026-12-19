@@ -273,7 +273,7 @@ function open() {
     if (m.type === 'download' && /^https:\/\//.test(m.url)) (async () => post({ type: 'download', id: m.id, name: m.name, ...await fileFetch(m.url, /(^|\.)linear\.app$/.test(new URL(m.url).hostname) ? { Authorization: await ctx.secrets.get(KEY) || '' } : {}) }))();
     if (m.type === 'detail') detail(m.id).then(issue => post({ type: 'detail', issue }), e => post({ type: 'detail', error: e.message, id: m.id }));
     if (m.type === 'open' && /^https:\/\//.test(m.url)) vscode.env.openExternal(vscode.Uri.parse(m.url));
-    if (m.type === 'copy' && m.text) vscode.env.clipboard.writeText(m.text).then(() => vscode.window.setStatusBarMessage(`$(copy) ${m.text} copiada`, 2500));
+    if (m.type === 'copy' && m.text) vscode.env.clipboard.writeText(m.text).then(() => vscode.window.setStatusBarMessage(`$(copy) Copiado: ${m.text}`, 2500));
     if (m.type === 'key') askKey();
     if (m.type === 'state') ctx.globalState.update('panel360.linearBoard', m.which).then(sumChanged);
     if (m.type === 'uiState' && m.s && typeof m.s === 'object') ctx.globalState.update('panel360.ui.board', m.s).then(sumChanged);

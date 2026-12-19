@@ -240,6 +240,7 @@ details.fold[open] > summary { margin-bottom: 4px; border-bottom: 1px solid rgba
 /* Encabezado y barra de filtros (0.15) */
 .top { padding: 8px 14px; gap: 10px; flex-wrap: nowrap; }
 .top select#sel { max-width: 280px; min-width: 0; }
+.top .cpname { margin-left: -6px; flex: none; display: inline-grid; place-items: center; }
 .top .meta { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
 .top .meta b { color: var(--vscode-foreground); font-weight: 600; }
 button.icon { padding: 2px 8px; font-size: 1.05em; line-height: 1.3; }
