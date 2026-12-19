@@ -6,6 +6,8 @@
 - `docs/capturas/generar.py`: dibuja las capturas con las páginas reales de `vscode/media` y datos inventados.
 - `vscode/CHANGELOG.md`: parte en la primera versión pública; la historia anterior queda solo en este archivo.
 - `package.json`: `repository`, `homepage` y `bugs` apuntan a este repo, que pasa a ser público: de aquí salen las imágenes del README.
+- macOS: `panel.py` ya no pide la frecuencia de la CPU (no se usaba y en algunos Mac impedía arrancar).
+- `settings.js`: el estado del diagnóstico también se escapa.
 - GitHub Actions: pruebas en Linux, macOS y Windows, CodeQL, y `release.yml` (versión en GitHub por etiqueta; Marketplace a mano, con
   aprobación y sin tokens). Acciones fijadas por commit, Dependabot, `SECURITY.md` y formulario de problemas.
 - `publicar.sh` ya no publica en el Marketplace con token (Microsoft los retira el 27-01-2027): se sube el `.vsix` a mano.
