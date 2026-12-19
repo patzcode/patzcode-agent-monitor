@@ -2,7 +2,7 @@
 // Clic en una tarjeta la abre en una pestaña de VS Code; ↓ la descarga al equipo de la ventana; ⧉ copia la ruta.
 const vscode = acquireVsCodeApi();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const human = b => b < 1024 ? `${b} B` : b < 1 << 20 ? `${(b / 1024).toFixed(0)} KB` : b < 1 << 30 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${(b / (1 << 30)).toFixed(1)} GB`;
+const human = b => b < 1024 ? `${esc(b)} B` : b < 1 << 20 ? `${(b / 1024).toFixed(0)} KB` : b < 1 << 30 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${(b / (1 << 30)).toFixed(1)} GB`;
 const ago = t => { const m = (Date.now() - t) / 60000; return m < 1 ? 'ahora' : m < 60 ? `hace ${Math.floor(m)} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h` : `hace ${Math.floor(m / 1440)} d`; };
 const clean = n => n.replace(/^\d{8}_\d{6}_/, '');
 let data = null, msg = '';
@@ -44,12 +44,12 @@ function render() {
   if (!data) return;
   const keep = document.activeElement && document.activeElement.id === 'q' ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   const gs = groups(), shown = gs.reduce((a, g) => a + g[1].length, 0);
-  const top = `<div class="top"><h1>Adjuntos</h1><span class="meta">${data.count} archivo${data.count === 1 ? '' : 's'} · ${human(data.total)}</span><span class="sp"></span>`
+  const top = `<div class="top"><h1>Adjuntos</h1><span class="meta">${esc(data.count)} archivo${data.count === 1 ? '' : 's'} · ${human(data.total)}</span><span class="sp"></span>`
     + `<input id="q" type="search" placeholder="Buscar…" value="${esc(st.q)}">`
     + `<select id="sort"><option value="recent"${st.sort === 'recent' ? ' selected' : ''}>Más recientes</option><option value="name"${st.sort === 'name' ? ' selected' : ''}>Nombre</option></select>`
     + (data.count ? `<a class="link" data-act="clear" title="Borrar todos los adjuntos">vaciar</a>` : '') + `</div>`
     + (msg ? `<div class="msg">${esc(msg)}</div>` : '')
-    + (data.count > data.items.length ? `<div class="msg">Se muestran los ${data.items.length} más recientes de ${data.count}.</div>` : '');
+    + (data.count > data.items.length ? `<div class="msg">Se muestran los ${data.items.length} más recientes de ${esc(data.count)}.</div>` : '');
   const body = !data.count ? `<div class="empty">No hay adjuntos. Pega o arrastra archivos en la sección Adjuntos de la barra lateral, o deja que un agente los guarde en ${esc(data.dir)}.</div>`
     : !shown ? `<div class="empty">Nada coincide con «${esc(st.q)}».</div>`
     : gs.map(([dir, l]) => { const c = st.closed.includes(dir);

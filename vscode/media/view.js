@@ -6,7 +6,7 @@ const app = document.getElementById('app');
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = c => c >= 100 ? '$' + Math.round(c).toLocaleString('en-US') : '$' + c.toFixed(2);
-const human = n => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
+const human = n => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : esc(n);
 let prefs = { hidden: [], warn: 60, bad: 85, showStopped: true };  // llegan de la configuración
 const level = p => p < prefs.warn ? 'norm' : p < prefs.bad ? 'warn' : 'bad';
 function dur(s) {
@@ -91,7 +91,7 @@ function usage(u) {
     if (!rows.length) return `<div class="sub-t">${title}</div><p class="faint">sin usos registrados</p>`;
     const mx = Math.max(...rows.map(r => r[1]));
     return `<div class="sub-t">${title} <span class="dim">· 7 d / 30 d</span></div>` + rows.map(([n, c30, c7]) =>
-      `<div class="row" title="${esc(n)}"><span class="name">${esc(n)}</span><span class="mini"><span class="${cls}" style="width:${Math.max(4, c30 / mx * 100)}%"></span></span><span class="dim num">${c7}</span><b class="num">${c30}</b></div>`).join('');
+      `<div class="row" title="${esc(n)}"><span class="name">${esc(n)}</span><span class="mini"><span class="${cls}" style="width:${Math.max(4, c30 / mx * 100)}%"></span></span><span class="dim num">${esc(c7)}</span><b class="num">${esc(c30)}</b></div>`).join('');
   };
   html += top('Skills más usadas', u.skills, 'fill-p') + top('Conectores más usados', u.mcp, 'fill-b');
   return html;
@@ -127,18 +127,18 @@ function render(d) {
   // Tres cifras grandes (hoy) con su total de 7 días debajo; lo demás, en una línea al pie
   const tiles = ts => `<div class="kp">${ts.map(([lab, val, sub, cls, tip]) => `<div class="kpi"${tip ? ` title="${esc(tip)}"` : ''}><span class="kl">${lab}</span><b class="${cls || ''}">${val}</b><span class="ks">${sub}</span></div>`).join('')}</div>`;
   const table = rows => `<div class="tb">${rows.filter(Boolean).map(([lab, val, right]) => `<div class="tr"><span class="k">${lab}</span><span class="v">${val}</span><span class="x">${right || ''}</span></div>`).join('')}</div>`;
-  const working = (n, total) => `<span class="${n ? 'ok' : 'dim'}">●</span> ${n || 0} <span class="dim">de ${total} trabajando</span>`;
+  const working = (n, total) => `<span class="${n ? 'ok' : 'dim'}">●</span> ${esc(n || 0)} <span class="dim">de ${esc(total)} trabajando</span>`;
   if (d.partial) cl += skTiles();
   else cl += tiles([
     ['Costo hoy', money(c0.cost_today), `7 d ${money(c0.cost_7d)} ${spark(c0.per_day)}`, 'amt', `Estimado con los precios de la API · últimos 7 días: ${money(c0.cost_7d)}`],
-    ['Tokens', human(c0.tokens_today), `7 d ${c0.tokens_7d != null ? human(c0.tokens_7d) : '—'}`, '', `Entrada + salida + caché. Salida: ${human(c0.out_today)} hoy · ${c0.out_7d != null ? human(c0.out_7d) : '—'} en 7 días${c0.cache_pct != null ? ` · ${c0.cache_pct}% de la entrada vino de caché` : ''}`],
+    ['Tokens', human(c0.tokens_today), `7 d ${c0.tokens_7d != null ? human(c0.tokens_7d) : '—'}`, '', `Entrada + salida + caché. Salida: ${human(c0.out_today)} hoy · ${c0.out_7d != null ? human(c0.out_7d) : '—'} en 7 días${c0.cache_pct != null ? ` · ${esc(c0.cache_pct)}% de la entrada vino de caché` : ''}`],
     ['Respuestas', fmtN(c0.responses_today), `7 d ${fmtN(c0.responses_7d)}`, '', 'Respuestas del modelo hoy y en los últimos 7 días']]);
-  const sub = [c0.running ? `<span class="ok" title="${c0.running} subagente${c0.running === 1 ? '' : 's'} corriendo">▶ ${c0.running}</span>` : '', c0.waiting_shell ? `<span class="warn" title="${c0.waiting_shell} subagente${c0.waiting_shell === 1 ? '' : 's'} esperando un comando suyo en segundo plano">◷ ${c0.waiting_shell}</span>` : ''].filter(Boolean);
+  const sub = [c0.running ? `<span class="ok" title="${esc(c0.running)} subagente${c0.running === 1 ? '' : 's'} corriendo">▶ ${esc(c0.running)}</span>` : '', c0.waiting_shell ? `<span class="warn" title="${esc(c0.waiting_shell)} subagente${c0.waiting_shell === 1 ? '' : 's'} esperando un comando suyo en segundo plano">◷ ${esc(c0.waiting_shell)}</span>` : ''].filter(Boolean);
   // Tablita al pie: etiqueta · valor · detalle o acción a la derecha
   const ms0 = c0.models_today || [], tot = ms0.reduce((x, m) => x + m[1], 0), ms = ms0.filter(m => m[1] / (tot || 1) >= 0.05);
   const newer = avail('Claude Code', u.claudeNew, u.claude && u.claude.channel);
   const models = ms.slice(0, 2).map(([m, c]) => `<span title="${esc(m)}: ${money(c)} hoy (${Math.round(c / tot * 100)}%)">${esc(modelName(m))}${ms.length > 1 ? ` <span class="dim">${Math.round(c / tot * 100)}%</span>` : ''}</span>`).join(' <span class="dim">·</span> ');
-  const cache = c0.cache_pct != null && c0.tokens_today ? `<span class="dim" title="De la entrada de hoy, cuánto se leyó de caché (más es más barato)">caché ${c0.cache_pct}%</span>` : '';
+  const cache = c0.cache_pct != null && c0.tokens_today ? `<span class="dim" title="De la entrada de hoy, cuánto se leyó de caché (más es más barato)">caché ${esc(c0.cache_pct)}%</span>` : '';
   cl += table([
     ['Sesiones', working(c0.working, d.sessions.length), sub.join(' ')],
     solo || old ? ['Versión', `<span title="Claude Code instalado">${esc(c0.version || '?')}</span>${solo ? newer : ''}`, old ? `<span class="warn" title="${old} sesi${old === 1 ? 'ón corre' : 'ones corren'} con una versión anterior a ${esc(c0.version)}">⚠ ${old} sin actualizar</span>${restartLink}` : ''] : null,
@@ -168,8 +168,8 @@ function render(d) {
   for (const x of d.sessions) {
     const [cls, ico, txt0] = STATUS[x.status] || ['dim', '○', x.status];
     const txt = x.status === 'waiting' && x.waiting_for ? `esperando ${x.waiting_for}` : txt0;
-    const ag = (x.running ? `<span class="ok" title="${x.running} subagente${x.running === 1 ? '' : 's'} corriendo">▶ ${x.running}</span>` : '') + (x.waiting_shell ? ` <span class="warn" title="Agentes esperando un comando en segundo plano">◷ ${x.waiting_shell}</span>` : '') || (x.today_n ? `<span class="dim">${x.today_n} hoy</span>` : '');
-    ss += `<div class="ses"><div class="row click" data-act="session" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Ir a esta sesión: su panel en herdr o su terminal"><span class="${cls}" title="Estado: ${esc(txt)}">${ico}</span><b class="name">${esc(x.name)}${x.copies ? ` <span class="orange" title="Esta misma sesión está abierta en ${x.copies + 1} terminales">×${x.copies + 1}</span>` : ''}</b>${ag}<span class="amt r">${d.partial ? '<span class="sk inl" title="Calculando"></span>' : money(x.cost_today)}</span><span class="cp" data-act="copy" data-text="${esc(x.resume)}" title="Copiar: ${esc(x.resume)}">⧉</span></div>
+    const ag = (x.running ? `<span class="ok" title="${esc(x.running)} subagente${x.running === 1 ? '' : 's'} corriendo">▶ ${esc(x.running)}</span>` : '') + (x.waiting_shell ? ` <span class="warn" title="Agentes esperando un comando en segundo plano">◷ ${esc(x.waiting_shell)}</span>` : '') || (x.today_n ? `<span class="dim">${esc(x.today_n)} hoy</span>` : '');
+    ss += `<div class="ses"><div class="row click" data-act="session" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Ir a esta sesión: su panel en herdr o su terminal"><span class="${cls}" title="Estado: ${esc(txt)}">${ico}</span><b class="name">${esc(x.name)}${x.copies ? ` <span class="orange" title="Esta misma sesión está abierta en ${esc(x.copies + 1)} terminales">×${esc(x.copies + 1)}</span>` : ''}</b>${ag}<span class="amt r">${d.partial ? '<span class="sk inl" title="Calculando"></span>' : money(x.cost_today)}</span><span class="cp" data-act="copy" data-text="${esc(x.resume)}" title="Copiar: ${esc(x.resume)}">⧉</span></div>
       <div class="sub dim">${esc(txt)} · ${esc(x.quiet)}${x.version && x.version !== c.version ? ` · <span class="warn" title="Versión ${esc(x.version)}; la actual es ${esc(c.version)}. Ciérrala y retómala para actualizarla.">v${esc(x.version)}</span>` : ''}${x.herdr ? ` · <span class="blue" title="Corre dentro de la sesión «${esc(x.herdr)}» de herdr">herdr ${esc(x.herdr)}</span>` : ''}${x.cwd ? ` · <span class="faint">${esc(x.cwd)}</span>` : ''}</div>`;
     for (const a of x.agents) ss += `<div class="agent click" data-act="agent" data-id="${esc(a.id)}" data-name="${esc(a.type)}" title="${esc(a.desc)} · clic: ir a su sesión">${a.state === 'esperando shell' ? '<span class="warn" title="Esperando un comando suyo en segundo plano">◷</span>' : '<span class="ok">▶</span>'} <span class="type">${esc(a.type)}</span> <span class="desc">${esc(a.desc)}</span><span class="dim r">${money(a.cost)}</span></div>`;
     ss += '</div>';
@@ -198,13 +198,13 @@ function render(d) {
     const bgOf = new Map((d.jobs || []).filter(j => j.parent && j.state === 'trabajando').map(j => [j.parent, j]));
     const stOf = a => {
       const quiet = a.status !== 'working' && a.status !== 'blocked' && a.claude, x = quiet && ses.get(a.claude), j = quiet && bgOf.get(a.claude);
-      if (x && x.running) return ['ok', 'trabajando', true, { tip: `Esperando a ${x.running} subagente${x.running === 1 ? '' : 's'} que trabaja${x.running === 1 ? '' : 'n'}` }];
+      if (x && x.running) return ['ok', 'trabajando', true, { tip: `Esperando a ${esc(x.running)} subagente${x.running === 1 ? '' : 's'} que trabaja${x.running === 1 ? '' : 'n'}` }];
       if (j) return ['ok', 'trabajando', true, { tip: `Su conversación sigue en segundo plano: ${j.attach}${j.detail ? ` · ${j.detail}` : ''}` }];
       return [...(HST[a.status] || ['dim', a.status]), a.status === 'working'];
     };
     for (const h of d.herdr.filter(h => h.running || prefs.showStopped)) {
       const busy = h.agents.some(a => stOf(a)[2]);
-      const ws = h.workspaces.map(w => `${w.label} · ${w.panes} panel${w.panes === 1 ? '' : 'es'}`).join(' · ');
+      const ws = h.workspaces.map(w => `${w.label} · ${esc(w.panes)} panel${w.panes === 1 ? '' : 'es'}`).join(' · ');
       // Cada sesión se pliega con su flecha (Alt+clic: todas); plegada, muestra cuántos agentes tiene y cuántos trabajan
       const fold = !flt.q && !!(state.hfold || {})[h.name], nw = h.agents.filter(a => stOf(a)[2]).length;
       const cnt = fold && h.agents.length ? `<span class="${nw ? 'ok' : ''}">${nw ? `▶ ${nw}/` : ''}${h.agents.length} agente${h.agents.length === 1 ? '' : 's'}</span>` : '';
@@ -230,7 +230,7 @@ function render(d) {
       for (const i of st.slice(0, 8)) ll += `<div class="row click" data-act="linearOpen" data-text="${esc(i.url)}" title="${esc(i.title)} · abrir en Linear"><span style="color:${esc(i.state.color)}">◐</span><span class="dim mono">${esc(i.identifier)}</span><span class="name">${esc(i.title)}</span></div>`;
       if (!st.length && !linearSum.error) ll += '<p class="faint">nada en curso</p>';
       if (st.length > 8) ll += `<p class="faint">y ${st.length - 8} más en curso</p>`;
-      ll += `<div class="row"><a class="link" data-act="linear">abrir el tablero ↗</a><span class="dim r">${linearSum.unstarted || 0} por hacer</span></div>`;
+      ll += `<div class="row"><a class="link" data-act="linear">abrir el tablero ↗</a><span class="dim r">${esc(linearSum.unstarted || 0)} por hacer</span></div>`;
     }
     out.push(section('linear', linearSum.connected ? `Linear · en curso (${(linearSum.started || []).length})` : 'Linear', ll, linearSum.connected ? sumNote(linearSum, 'asignados a mí') : ''));
   }
@@ -242,7 +242,7 @@ function render(d) {
     for (const i of st.slice(0, 8)) cc += `<div class="row click" data-act="clickupOpen" data-text="${esc(i.url)}" title="${esc(i.title)} · ${esc(i.state.name)} · abrir en ClickUp"><span style="color:${esc(i.state.color)}">◐</span><span class="name">${esc(i.title)}</span><span class="dim r">${esc(i.project ? i.project.name : '')}</span></div>`;
     if (!st.length && !clickupSum.error) cc += '<p class="faint">nada en curso</p>';
     if (st.length > 8) cc += `<p class="faint">y ${st.length - 8} más en curso</p>`;
-    cc += `<div class="row"><a class="link" data-act="clickup">abrir el tablero ↗</a><span class="dim r">${clickupSum.unstarted || 0} por hacer</span></div>`;
+    cc += `<div class="row"><a class="link" data-act="clickup">abrir el tablero ↗</a><span class="dim r">${esc(clickupSum.unstarted || 0)} por hacer</span></div>`;
     out.push(section('clickup', `ClickUp · en curso (${st.length})`, cc, sumNote(clickupSum, 'asignadas a mí')));
   }
   // GitHub: lo mismo para el Project elegido en su tablero (o mis issues y PR abiertos)
@@ -251,7 +251,7 @@ function render(d) {
     const st = githubSum.started || [];
     for (const i of st.slice(0, 8)) gc += `<div class="row click" data-act="githubOpen" data-text="${esc(i.url)}" title="${esc(i.identifier)} · ${esc(i.title)} · ${esc(i.state.name)} · abrir en GitHub"><span style="color:${esc(i.state.color)}">◐</span><span class="name">${esc(i.title)}</span><span class="dim r">${esc(i.identifier)}</span></div>`;
     if (!st.length && !githubSum.error) gc += '<p class="faint">nada en curso</p>';
-    gc += `<div class="row"><a class="link" data-act="github">abrir el tablero ↗</a><span class="dim r">${githubSum.unstarted || 0} por hacer</span></div>`;
+    gc += `<div class="row"><a class="link" data-act="github">abrir el tablero ↗</a><span class="dim r">${esc(githubSum.unstarted || 0)} por hacer</span></div>`;
     out.push(section('github', `GitHub · en curso (${st.length})`, gc, sumNote(githubSum, 'asignados a mí')));
   }
 
@@ -322,7 +322,7 @@ let tray = { items: [], count: 0, total: 0 }, trayProg = '', trayCancel = false;
 const trayCopied = new Map(), trayPrev = new Map();  // ruta → hasta cuándo mostrar «✓ ruta copiada»; nombre → imagen
 const trayWaits = new Map();
 const trayDown = new Map(), downs = new Map();  // nombre → avance de la descarga; id → { name, parts }
-const human2 = b => b >= 1 << 30 ? (b / (1 << 30)).toFixed(1) + ' GB' : b >= 1 << 20 ? (b / (1 << 20)).toFixed(1) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : b + ' B';
+const human2 = b => b >= 1 << 30 ? (b / (1 << 30)).toFixed(1) + ' GB' : b >= 1 << 20 ? (b / (1 << 20)).toFixed(1) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : esc(b) + ' B';
 const ago2 = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'recién' : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
 // Nota de la sección de un tablero: su proyecto o lista y a quién filtra, como en el tablero
 const sumNote = (x, def) => `<span title="Lo mismo que muestra el tablero: ${esc(x.scope || 'mis tareas')} · ${esc(x.note || def)}">${esc([x.scope, x.note || def].filter(Boolean).join(' · '))}</span>`;
@@ -332,9 +332,9 @@ function traySection() {
   const rows = tray.items.map(f => `<div class="row click tray" data-act="bjCopy" data-text="${esc(f.path)}" title="Clic copia la ruta: ${esc(f.path)}"><span class="name ell">${trayName(f.name)}</span><span class="dim r">${(trayCopied.get(f.path) || 0) > Date.now() ? '<span class="ok">✓ ruta copiada</span>' : `${human2(f.size)} · ${ago2(f.mtime)}`}</span><span class="cp op" data-act="bjOpen" data-name="${esc(f.name)}" title="Abrir en una pestaña">↗</span><span class="cp dl${trayDown.has(f.name) ? ' busy' : ''}" data-act="bjDown" data-name="${esc(f.name)}" title="Descargar a este equipo">${trayDown.get(f.name) || '↓'}</span><span class="cp rm" data-act="bjDel" data-name="${esc(f.name)}" title="Borrar este adjunto">×</span></div>`).join('');
   const body = `<div class="trayzone" tabindex="0" title="Haz clic aquí y pega con ${MODV} una imagen o un archivo copiado. Para arrastrar desde el Finder o el explorador, mantén Shift al soltar (VS Code lo pide). La ruta queda en tu portapapeles."><span class="traytxt">clic y ${MODV} · o arrastra con Shift</span><span class="trayicons"><a class="trayico" data-act="bjPaste" title="Pegar imagen: sube la captura o imagen que tengas copiada (${MODV === '⌘V' ? 'Ctrl+⇧+⌘+4' : 'Win+Shift+S'} la copia). Un archivo copiado se pega con clic en el recuadro y ${MODV}." aria-label="Pegar imagen"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="5.5" y="1.5" width="5" height="2.5" rx=".8" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 12l2.3-3 1.7 2 1.2-1.5L12 12z" fill="currentColor"/></svg></a><a class="trayico" data-act="bjPick" title="Subir archivos: elige uno o varios archivos de este equipo" aria-label="Subir archivos"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M10.5 6.5l-4.2 4.2a1.6 1.6 0 01-2.3-2.3l5.3-5.3a2.6 2.6 0 013.7 3.7l-5.6 5.6a3.6 3.6 0 01-5.1-5.1L6.5 3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></div>`
     + (trayProg ? `<div class="dim trayprog">${esc(trayProg)} <a class="link" data-act="bjCancel">cancelar</a></div>` : trayMsg ? `<div class="dim trayprog">${esc(trayMsg)}</div>` : '')
-    + rows + (tray.count > tray.items.length ? `<div class="faint">y ${tray.count - tray.items.length} más · <a class="link" data-act="bjGallery" title="Abrir todos los adjuntos en un panel, con miniaturas">ver todos</a></div>` : '');
-  const note = tray.count ? `<span class="dim" title="${tray.count} archivo${tray.count === 1 ? '' : 's'} en ${esc(tray.dir || '')}">${human2(tray.total)}</span> <a class="link" data-act="bjGallery" title="Abrir todos los adjuntos en un panel, con miniaturas">galería</a> <a class="link" data-act="bjClear" title="Borrar todos los adjuntos">vaciar</a>` : '';
-  return section('adjuntos', `Adjuntos${tray.count ? ` (${tray.count})` : ''}`, body, note);
+    + rows + (tray.count > tray.items.length ? `<div class="faint">y ${esc(tray.count - tray.items.length)} más · <a class="link" data-act="bjGallery" title="Abrir todos los adjuntos en un panel, con miniaturas">ver todos</a></div>` : '');
+  const note = tray.count ? `<span class="dim" title="${esc(tray.count)} archivo${tray.count === 1 ? '' : 's'} en ${esc(tray.dir || '')}">${human2(tray.total)}</span> <a class="link" data-act="bjGallery" title="Abrir todos los adjuntos en un panel, con miniaturas">galería</a> <a class="link" data-act="bjClear" title="Borrar todos los adjuntos">vaciar</a>` : '';
+  return section('adjuntos', `Adjuntos${tray.count ? ` (${esc(tray.count)})` : ''}`, body, note);
 }
 function b64(buf) { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
 const trayNext = id => new Promise(r => trayWaits.set(id, r));

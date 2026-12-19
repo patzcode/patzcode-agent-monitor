@@ -8,7 +8,7 @@ const save = () => { vscode.setState(ui); vscode.postMessage({ type: 'uiState', 
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = c => c >= 1000 ? '$' + Math.round(c).toLocaleString('en-US') : c >= 100 ? '$' + Math.round(c) : '$' + (c || 0).toFixed(2);
-const human = n => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n || 0);
+const human = n => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : esc(n || 0);
 let prefs = { hidden: [], warn: 60, bad: 85, showStopped: true };  // llegan de la configuración
 const level = p => p < prefs.warn ? 'norm' : p < prefs.bad ? 'warn' : 'bad';
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -72,7 +72,7 @@ function envbar(d) {
     const t = g.today || {}, L = g.limits || {};
     return [`${g.name}${g.version ? ' ' + g.version : ''}`, sesTip(g.working || 0, g.sessions || 0),
       t.cost != null ? `hoy ${money(t.cost)}` : t.tokens ? `hoy ${human(t.tokens)} tokens` : 'sin uso hoy',
-      L.five_hour ? `5 h ${L.five_hour.pct}%` : '', L.seven_day ? `semana ${L.seven_day.pct}%` : ''].filter(Boolean).join(' · ');
+      L.five_hour ? `5 h ${esc(L.five_hour.pct)}%` : '', L.seven_day ? `semana ${esc(L.seven_day.pct)}%` : ''].filter(Boolean).join(' · ');
   };
   const groups = [];
   if (host || os) groups.push(`<span class="egrp" title="${esc([d.who, eq.host, os, eq.kernel && 'kernel ' + eq.kernel, eq.cpu].filter(Boolean).join('\n'))}">${ico('equipo')}<b>${esc(host || os)}</b>${host && os ? `<span class="ev">${esc(os)}</span>` : ''}</span>`);
@@ -84,7 +84,7 @@ function envbar(d) {
     groups.push(`<span class="egrp">${ico('herdr')}${item(on ? 'ok' : 'idle', 'herdr', d.herdr_version, `herdr ${d.herdr_version} · ${on} de ${hs.length} sesiones activas`, up('herdr', u.herdrNew))}</span>`);
   }
   const brd = [['Linear', linearSum, 'linear'], ['ClickUp', clickupSum, 'clickup'], ['GitHub', githubSum, 'github']].filter(([, x]) => x && x.connected)
-    .map(([n, x, act]) => item(x.error ? 'bad' : 'ok', n, '', `${n}${x.scope ? ' · ' + x.scope : ''} · ${(x.started || []).length} en curso · ${x.unstarted || 0} por hacer${x.error ? ' · ' + x.error : ''} · clic para abrir el tablero`,
+    .map(([n, x, act]) => item(x.error ? 'bad' : 'ok', n, '', `${n}${x.scope ? ' · ' + x.scope : ''} · ${(x.started || []).length} en curso · ${esc(x.unstarted || 0)} por hacer${x.error ? ' · ' + x.error : ''} · clic para abrir el tablero`,
       ` <span class="ec">${(x.started || []).length}</span>`, ` data-act="${act}"`));
   groups.push(`<span class="egrp">${ico('tableros')}${brd.length ? brd.join('') : '<a class="eit click" data-tab="config" title="Conectar Linear, ClickUp o GitHub">conectar tableros…</a>'}</span>`);
   return `<div class="envbar">${groups.join('<span class="esep" aria-hidden="true"></span>')}</div>`;
@@ -95,11 +95,11 @@ function resumen(d) {
   const c = d.claude, s = d.sistema, five = c.limits.five_hour, week = c.limits.seven_day;
   const spark = vals => { const mx = Math.max(...vals, 0.0001); return `<span class="spark">${vals.map(v => `<i style="height:${Math.max(6, v / mx * 100)}%"></i>`).join('')}</span>`; };
   const kpis = `<div class="kpis k5">
-    ${kpi('Sesiones trabajando', `${c.working}<small>/${d.sessions.length}</small>`, `${c.running} subagente${c.running === 1 ? '' : 's'}` + (c.waiting_shell ? ` · <span class="warn">◷ ${c.waiting_shell} en shell</span>` : ''))}
+    ${kpi('Sesiones trabajando', `${esc(c.working)}<small>/${d.sessions.length}</small>`, `${esc(c.running)} subagente${c.running === 1 ? '' : 's'}` + (c.waiting_shell ? ` · <span class="warn">◷ ${esc(c.waiting_shell)} en shell</span>` : ''))}
     ${d.partial ? kpi('Costo hoy', '<div class="sk big"></div>', '<div class="sk"></div>') : kpi('Costo hoy', money(c.cost_today), `7 días ${money(c.cost_7d)}`, '', spark(c.per_day))}
-    ${kpi('Bloque 5 h', five ? `${five.pct}%` : '—', five && five.resets_in != null ? `se reinicia en ${dur(five.resets_in)}` : 'sin datos', five ? level(five.pct) : '', five ? kblk(five.pct) : '')}
-    ${kpi('Semana', week ? `${week.pct}%` : '—', week && week.resets_in != null ? `se reinicia en ${dur(week.resets_in)}` : 'sin datos', week ? level(week.pct) : '', week ? kblk(week.pct) : '')}
-    ${d.partial ? kpi('Tokens hoy', '<div class="sk big"></div>', '<div class="sk"></div>') : kpi('Tokens hoy', human(c.tokens_today), `${c.responses_today} respuestas · salida ${human(c.out_today)}`)}
+    ${kpi('Bloque 5 h', five ? `${esc(five.pct)}%` : '—', five && five.resets_in != null ? `se reinicia en ${dur(five.resets_in)}` : 'sin datos', five ? level(five.pct) : '', five ? kblk(five.pct) : '')}
+    ${kpi('Semana', week ? `${esc(week.pct)}%` : '—', week && week.resets_in != null ? `se reinicia en ${dur(week.resets_in)}` : 'sin datos', week ? level(week.pct) : '', week ? kblk(week.pct) : '')}
+    ${d.partial ? kpi('Tokens hoy', '<div class="sk big"></div>', '<div class="sk"></div>') : kpi('Tokens hoy', human(c.tokens_today), `${esc(c.responses_today)} respuestas · salida ${human(c.out_today)}`)}
   </div>`;
 
   // Sesiones de Claude Code: tabla con estado, agentes y costo
@@ -107,13 +107,13 @@ function resumen(d) {
   for (const x of d.sessions) {
     const [cls, ico, txt0] = STATUS[x.status] || ['dim', '○', x.status];
     const txt = x.status === 'waiting' && x.waiting_for ? `esperando ${x.waiting_for}` : txt0;
-    const tags = [x.copies ? `<span class="tag orange" title="Abierta en ${x.copies + 1} terminales">×${x.copies + 1}</span>` : '',
+    const tags = [x.copies ? `<span class="tag orange" title="Abierta en ${esc(x.copies + 1)} terminales">×${esc(x.copies + 1)}</span>` : '',
       x.version && x.version !== c.version ? `<span class="tag warn" title="Versión ${esc(x.version)}; la actual es ${esc(c.version)}">v${esc(x.version)}</span>` : '',
       x.herdr ? `<span class="tag blue" title="Corre dentro de herdr">herdr ${esc(x.herdr)}</span>` : ''].join('');
     rows += `<tr class="click" data-act="session" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Ir a esta sesión: su panel en herdr o su terminal">
       <td><span class="st ${cls}">${ico} ${esc(txt)}</span><div class="faint">${esc(x.quiet)}</div></td>
       <td class="nm"><b>${esc(x.name)}</b> ${tags}<div class="faint path">${esc(x.cwd)}</div></td>
-      <td>${x.running || x.waiting_shell ? [x.running ? `<span class="ok">▶ ${x.running} corriendo</span>` : '', x.waiting_shell ? `<span class="warn" title="Terminaron su turno pero un comando suyo sigue vivo">◷ ${x.waiting_shell} esperando shell</span>` : ''].filter(Boolean).join('<br>') : x.today_n ? `<span class="dim">${x.today_n} hoy</span>` : '<span class="faint">—</span>'}${x.shells ? `<div class="faint">${x.shells} shell${x.shells === 1 ? '' : 's'} vivo${x.shells === 1 ? '' : 's'}</div>` : ''}</td>
+      <td>${x.running || x.waiting_shell ? [x.running ? `<span class="ok">▶ ${esc(x.running)} corriendo</span>` : '', x.waiting_shell ? `<span class="warn" title="Terminaron su turno pero un comando suyo sigue vivo">◷ ${esc(x.waiting_shell)} esperando shell</span>` : ''].filter(Boolean).join('<br>') : x.today_n ? `<span class="dim">${esc(x.today_n)} hoy</span>` : '<span class="faint">—</span>'}${x.shells ? `<div class="faint">${esc(x.shells)} shell${x.shells === 1 ? '' : 's'} vivo${x.shells === 1 ? '' : 's'}</div>` : ''}</td>
       <td class="num amt">${d.partial ? '<span class="sk inl"></span>' : money(x.cost_today)}</td>
       <td class="cpc"><span class="cp" data-act="copy" data-text="${esc(x.resume)}" title="Copiar: ${esc(x.resume)}">⧉</span></td></tr>`;
     for (const a of x.agents) rows += `<tr class="sub click" data-act="agent" data-id="${esc(a.id)}" data-name="${esc(a.type)}" title="${esc(a.desc)}">
@@ -127,7 +127,7 @@ function resumen(d) {
     let hh = '';
     for (const h of d.herdr.filter(h => h.running || prefs.showStopped)) {
       const busy = h.agents.some(a => a.status === 'working');
-      const ws = h.workspaces.map(w => `${w.label} · ${w.panes} panel${w.panes === 1 ? '' : 'es'}`).join(' · ');
+      const ws = h.workspaces.map(w => `${w.label} · ${esc(w.panes)} panel${w.panes === 1 ? '' : 'es'}`).join(' · ');
       hh += `<div class="item${h.running ? ' click' : ' off'}" data-h="${esc(h.name)}" ${h.running ? `data-act="herdr" data-name="${esc(h.name)}" title="Entrar a esta sesión en una terminal de VS Code"` : ''}>
         <span class="${busy ? 'ok' : h.running ? '' : 'faint'}" title="${busy ? 'Algún agente trabajando' : h.running ? 'Activa, sin agentes trabajando' : 'Detenida'}">${busy ? '●' : h.running ? '○' : '·'}</span><b>${esc(h.name)}</b>
         <span class="dim grow">${h.running ? esc(ws) : 'detenida'}</span><span class="cp rm" data-act="herdrRemove" data-name="${esc(h.name)}" title="${h.running ? 'Detener o eliminar esta sesión' : 'Eliminar esta sesión'}">×</span><span class="cp" data-act="copy" data-text="${esc(h.attach)}" title="Copiar: ${esc(h.attach)}">⧉</span></div>`;
@@ -162,7 +162,7 @@ function resumen(d) {
     for (const i of st) ll += `<div class="item click" data-act="linearOpen" data-text="${esc(i.url)}" title="${esc(i.title)} · abrir en Linear"><span style="color:${esc(i.state.color)}">◐</span><span class="mono dim">${esc(i.identifier)}</span><span class="grow ell">${esc(i.title)}</span></div>`;
     if (!st.length && !linearSum.error) ll += empty('Nada en curso.');
     side.push(card('Linear · en curso', ll, { key: 'lin', cls: 'linear', note: esc([linearSum.scope, linearSum.note || 'asignados a mí'].filter(Boolean).join(' · ')),
-      foot: `<span class="dim">${linearSum.unstarted || 0} por hacer</span><a class="link" data-act="linear">abrir el tablero →</a>` }));
+      foot: `<span class="dim">${esc(linearSum.unstarted || 0)} por hacer</span><a class="link" data-act="linear">abrir el tablero →</a>` }));
   }
   if (clickupSum && clickupSum.connected) {
     let cc = clickupSum.error ? `<p class="bad">${esc(clickupSum.error)}</p>` : '';
@@ -170,7 +170,7 @@ function resumen(d) {
     for (const i of st) cc += `<div class="item click" data-act="clickupOpen" data-text="${esc(i.url)}" title="${esc(i.title)} · ${esc(i.state.name)} · abrir en ClickUp"><span style="color:${esc(i.state.color)}">◐</span><span class="grow ell">${esc(i.title)}</span><span class="faint">${esc(i.project ? i.project.name : '')}</span></div>`;
     if (!st.length && !clickupSum.error) cc += empty('Nada en curso.');
     side.push(card('ClickUp · en curso', cc, { key: 'cu', cls: 'linear', note: esc([clickupSum.scope, clickupSum.note || 'asignadas a mí'].filter(Boolean).join(' · ')),
-      foot: `<span class="dim">${clickupSum.unstarted || 0} por hacer</span><a class="link" data-act="clickup">abrir el tablero →</a>` }));
+      foot: `<span class="dim">${esc(clickupSum.unstarted || 0)} por hacer</span><a class="link" data-act="clickup">abrir el tablero →</a>` }));
   }
   if (githubSum && githubSum.connected) {
     let gc = githubSum.error ? `<p class="bad">${esc(githubSum.error)}</p>` : '';
@@ -178,15 +178,15 @@ function resumen(d) {
     for (const i of st) gc += `<div class="item click" data-act="githubOpen" data-text="${esc(i.url)}" title="${esc(i.identifier)} · ${esc(i.title)} · ${esc(i.state.name)} · abrir en GitHub"><span style="color:${esc(i.state.color)}">◐</span><span class="mono dim">${esc(i.shortId || i.identifier)}</span><span class="grow ell">${esc(i.title)}</span></div>`;
     if (!st.length && !githubSum.error) gc += empty('Nada en curso.');
     side.push(card('GitHub · en curso', gc, { key: 'gh', cls: 'linear', note: esc([githubSum.scope, githubSum.note].filter(Boolean).join(' · ')),
-      foot: `<span class="dim">${githubSum.unstarted || 0} por hacer</span><a class="link" data-act="github">abrir el tablero →</a>` }));
+      foot: `<span class="dim">${esc(githubSum.unstarted || 0)} por hacer</span><a class="link" data-act="github">abrir el tablero →</a>` }));
   }
   // Otros agentes de código (Codex, Gemini CLI, Copilot CLI, Cursor CLI, OpenCode): solo los que hay en este equipo
   if ((d.agents || []).length) {
     let ag = '';
     for (const g of d.agents) {
       const t = g.today || {}, L = g.limits || {};
-      const lim = [['five_hour', '5 h'], ['seven_day', 'sem']].filter(([k]) => L[k]).map(([k, l]) => `<span class="${level(L[k].pct)}" title="${l === '5 h' ? 'Bloque de 5 h' : 'Semana'}${L[k].resets_in != null ? ` · se reinicia en ${dur(L[k].resets_in)}` : ''}">${l} ${L[k].pct}%</span>`).join(' ');
-      ag += `<div class="item"><span class="${g.working ? 'ok' : 'faint'}" title="${g.working || 0} de ${g.sessions || 0} sesiones trabajando">${g.working ? '●' : '○'}</span><b>${esc(g.name)}</b><span class="faint">${esc(g.version || '')}</span>
+      const lim = [['five_hour', '5 h'], ['seven_day', 'sem']].filter(([k]) => L[k]).map(([k, l]) => `<span class="${level(L[k].pct)}" title="${l === '5 h' ? 'Bloque de 5 h' : 'Semana'}${L[k].resets_in != null ? ` · se reinicia en ${dur(L[k].resets_in)}` : ''}">${l} ${esc(L[k].pct)}%</span>`).join(' ');
+      ag += `<div class="item"><span class="${g.working ? 'ok' : 'faint'}" title="${esc(g.working || 0)} de ${esc(g.sessions || 0)} sesiones trabajando">${g.working ? '●' : '○'}</span><b>${esc(g.name)}</b><span class="faint">${esc(g.version || '')}</span>
         <span class="dim grow">${lim}</span><span class="num" title="Hoy">${t.cost != null ? `<span class="amt">${money(t.cost)}</span>` : t.tokens ? `${human(t.tokens)} tok` : `<span class="faint">${esc(g.empty ? 'sin datos de uso' : 'sin uso hoy')}</span>`}</span></div>`;
     }
     side.push(card(`Otros agentes <span class="n">${d.agents.length}</span>`, ag, { key: 'ag' }));
@@ -291,7 +291,7 @@ function costos(d) {
     const [y, mo] = m.split('-').map(Number);
     mt += `<tr><td class="mes">${MESES[mo - 1]} ${y}${m === iso(today).slice(0, 7) ? '<div class="faint small">en curso</div>' : ''}</td>
       <td class="barc"><span class="hbar"><span style="width:${Math.max(1, e.cost / mmax * 100)}%"></span></span></td>
-      <td class="num"><b>${money(e.cost)}</b></td><td class="num dim">${human(e.tok)}</td><td class="num dim">${e.days}</td><td class="num dim">${money(e.cost / Math.max(1, e.days))}</td></tr>`;
+      <td class="num"><b>${money(e.cost)}</b></td><td class="num dim">${human(e.tok)}</td><td class="num dim">${esc(e.days)}</td><td class="num dim">${money(e.cost / Math.max(1, e.days))}</td></tr>`;
   }
   const monthly = card('Por mes', `<table class="tbl mtbl"><thead><tr><th>Mes</th><th></th><th class="num">Costo</th><th class="num">Tokens</th><th class="num" title="Días con uso">Días</th><th class="num" title="Promedio por día con uso">Prom./día</th></tr></thead><tbody>${mt}</tbody></table>`);
 
@@ -340,7 +340,7 @@ function uso(d) {
     if (!rows.length) return card(title, empty('Sin usos registrados.'));
     const mx = Math.max(...rows.map(r => r[1]));
     return card(title, `<div class="item hd"><span class="nmc"></span><span class="barg"></span><span class="num w70">7 días</span><span class="num w70">30 días</span></div>` + rows.map(([n, c30, c7]) =>
-      `<div class="item" title="${esc(n)}"><span class="nmc ell">${esc(n)}</span><span class="hbar barg ${cls}"><span style="width:${Math.max(2, c30 / mx * 100)}%"></span></span><span class="num dim w70">${c7}</span><b class="num w70">${c30}</b></div>`).join(''));
+      `<div class="item" title="${esc(n)}"><span class="nmc ell">${esc(n)}</span><span class="hbar barg ${cls}"><span style="width:${Math.max(2, c30 / mx * 100)}%"></span></span><span class="num dim w70">${esc(c7)}</span><b class="num w70">${esc(c30)}</b></div>`).join(''));
   };
   return heat + `<div class="grid two">${top('Skills más usadas', u.skills, 'p')}${top('Conectores más usados', u.mcp, 'b')}</div>`;
 }

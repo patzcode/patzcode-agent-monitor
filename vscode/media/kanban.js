@@ -253,7 +253,7 @@ function renderDetail(i, err) {
   const kids = i.children.nodes.map(c => `<div class="drow" data-open="${esc(c.id)}" title="Clic para ver el detalle"><span title="Estado: ${esc(c.state.name)}">${dot(c.state)}</span>${rawId(c) ? '' : `<span class="dim mono" title="Identificador">${esc(c.identifier)}</span>`}<span class="name">${esc(c.title)}</span>${c.assignee ? avatar(c.assignee, c.assignee.name, 'who sm') : ''}<span class="spill" style="--sc:${esc(c.state.color)}">${esc(c.state.name)}</span></div>`).join('');
   // Comentarios: avatar, nombre y hace cuánto arriba; el texto con su formato; respuestas en hilo debajo
   const cmtHead = c => `<div class="chead">${avatar(c.user || { name: '?' }, c.user?.name || 'alguien', 'who sm')}<b>${esc(c.user?.name || 'alguien')}</b><span class="dim" title="${esc(c.createdAt ? new Date(c.createdAt).toLocaleString('es-CL') : '')}">${ago(c.createdAt)}</span></div>`;
-  const cmtOne = c => `<div class="cmt">${cmtHead(c)}<div class="cbody">${md(c.body)}</div>${(c.replies || []).length ? `<div class="replies">${c.replies.map(r => `<div class="cmt reply">${cmtHead(r)}<div class="cbody">${md(r.body)}</div></div>`).join('')}</div>` : c.replyCount ? `<div class="dim small">${c.replyCount} respuesta${c.replyCount === 1 ? '' : 's'} (ábrelas en ${P.name})</div>` : ''}</div>`;
+  const cmtOne = c => `<div class="cmt">${cmtHead(c)}<div class="cbody">${md(c.body)}</div>${(c.replies || []).length ? `<div class="replies">${c.replies.map(r => `<div class="cmt reply">${cmtHead(r)}<div class="cbody">${md(r.body)}</div></div>`).join('')}</div>` : c.replyCount ? `<div class="dim small">${esc(c.replyCount)} respuesta${c.replyCount === 1 ? '' : 's'} (ábrelas en ${P.name})</div>` : ''}</div>`;
   const comments = i.comments.nodes.map(cmtOne).join('');
   // Enlaces (Linear) en lista; archivos subidos (ClickUp): imágenes en miniatura con el visor, el resto como tarjeta
   const links = i.attachments.nodes.filter(a => !a.file), files = i.attachments.nodes.filter(a => a.file);
@@ -284,7 +284,7 @@ function renderDetail(i, err) {
       ${(i.fields || []).map(f => kv(esc(f.name), /^\d{4}-\d\d-\d\d$/.test(f.value) ? esc(fdate(f.value + 'T12:00:00')) : isCat(f) ? tchip(f.value, f.color, `${f.name}: ${f.value}`) : esc(f.value))).join('')}
       ${kv('Milestone', P.name === 'GitHub' && i.milestone ? `◆ ${esc(i.milestone)}` : '')}
       ${kv(P.pj, i.project ? `<span class="lnk" data-url="${esc(i.project.url)}">${esc(i.project.name)}</span>` : '')}
-      ${kv('Ciclo', i.cycle ? esc(i.cycle.name || `Ciclo ${i.cycle.number}`) : '')}
+      ${kv('Ciclo', i.cycle ? esc(i.cycle.name || `Ciclo ${esc(i.cycle.number)}`) : '')}
       ${kv('Estimación', i.estimate ? `◇ ${esc(i.estimate)}` : '')}
       ${kv('Vence', i.dueDate ? `${esc(fdate(i.dueDate + 'T12:00:00'))} ${dueTxt(i.dueDate)}` : '')}
       ${kv(P.team, i.team?.name ? esc(i.team.key ? `${i.team.key} · ${i.team.name}` : i.team.name) : '')}
@@ -580,7 +580,7 @@ function picker() {
   const total = items.filter(x => x.p).length;
   if (total > PICK_MAX) html += `<div class="pnote">y ${total - PICK_MAX} más: sigue escribiendo para acotar</div>`;
   if (!total) html += `<div class="pnote">Nada coincide con «${esc(ui.pq)}».</div>`;
-  const pend = data.pending ? `<div class="pfoot"><span class="spin"></span>Cargando las listas de ${data.pending} espacio${data.pending === 1 ? '' : 's'}… la búsqueda se completa sola.</div>` : '';
+  const pend = data.pending ? `<div class="pfoot"><span class="spin"></span>Cargando las listas de ${esc(data.pending)} espacio${data.pending === 1 ? '' : 's'}… la búsqueda se completa sola.</div>` : '';
   return `<span class="fwrap">${btn}<div class="pop ppop"><div class="psearch"><input type="search" id="pq" placeholder="Buscar ${P.projects ? 'proyecto' : 'espacio, carpeta o lista'}…" value="${esc(ui.pq)}" autocomplete="off"></div>
     <div class="ppl">${html}</div>${pend}</div></span>`;
 }
@@ -707,13 +707,13 @@ function progressHtml(n, pr, nf) {
   if (!n.total) return '';
   const pc = x => Math.round(x / n.total * 100), done = pc(n.done), doing = pc(n.doing);
   const fem = P.name === 'ClickUp' ? 'a' : 'o';
-  const tip = [`${n.done} de ${n.total} ${P.many} terminad${fem}s (${done}%)`, `${n.doing} en curso`, `${n.total - n.done - n.doing} por hacer`,
+  const tip = [`${esc(n.done)} de ${esc(n.total)} ${P.many} terminad${fem}s (${done}%)`, `${esc(n.doing)} en curso`, `${n.total - n.done - n.doing} por hacer`,
     n.withEst === n.total && n.pts ? `Por estimación: ${Math.round(n.ptsDone / n.pts * 100)}%` : '',
     nf ? 'Cuenta solo lo que pasa los filtros puestos' : '',
     P.name === 'ClickUp' && !pr ? 'En «mis tareas» las cerradas cuentan solo las de los últimos 30 días' : '',
     P.name === 'Linear' && pr && pr.progress != null && !nf ? `Linear calcula ${Math.round(pr.progress * 100)}% para el proyecto (pondera por estimación)` : '',
     `L${fem}s cancelad${fem}s no cuentan`].filter(Boolean).join(' · ');
-  return `<span class="avance" title="${esc(tip)}"><span class="pbar"><span class="pdone" style="width:${done}%"></span><span class="pdoing" style="width:${doing}%"></span></span> <b>${done}%</b> <span class="dim">${n.done}/${n.total}</span></span>`;
+  return `<span class="avance" title="${esc(tip)}"><span class="pbar"><span class="pdone" style="width:${done}%"></span><span class="pdoing" style="width:${doing}%"></span></span> <b>${done}%</b> <span class="dim">${esc(n.done)}/${esc(n.total)}</span></span>`;
 }
 
 function setup(msg) {

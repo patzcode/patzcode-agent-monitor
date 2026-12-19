@@ -1,5 +1,11 @@
 # Cambios
 
+## 2026-12-19 · extensión 0.56.1 — los números también se escapan
+
+- Avisos de CodeQL: cantidades, tamaños y totales se insertaban sin `esc()` en `view.js`, `dash.js`, `kanban.js` y `adjuntos.js`. Los textos
+  ya se escapaban. Probado metiendo HTML en todos los textos, números y claves de cada pantalla.
+- La 0.56.0 quedó solo en GitHub; la primera del Marketplace es esta.
+
 ## 2026-12-19 · extensión 0.56.0 — lista para publicarse
 
 - `vscode/README.md`: página del Marketplace nueva, corta y con capturas; el detalle pasa a `vscode/GUIA.md` (no va en el paquete).
