@@ -509,7 +509,7 @@ def cpu_temp():
 
 def system_info():
     global _net_prev
-    s = {"cpu": psutil.cpu_percent(), "freq": psutil.cpu_freq(), "vm": psutil.virtual_memory(),
+    s = {"cpu": psutil.cpu_percent(), "vm": psutil.virtual_memory(),
          "swap": psutil.swap_memory(), "disk": psutil.disk_usage(DISK_ROOT), "boot": psutil.boot_time(), "temp": None}
     s["temp"] = cpu_temp()
     try: s["bat"] = psutil.sensors_battery()
