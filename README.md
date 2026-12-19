@@ -32,6 +32,49 @@ Son dos piezas con los mismos datos:
 La extensión no duplica la lógica: lanza `panel.py --serve`, que entrega los datos de la portada como JSON, una
 línea por actualización.
 
+## Instalación
+
+### La extensión de VS Code
+
+Una línea baja la última versión publicada y la instala; repítela para actualizar. No pide permisos de administrador.
+
+**Linux y macOS**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/patzcode/patzcode-agent-monitor/main/instalar-extension.sh | sh
+```
+
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/patzcode/patzcode-agent-monitor/main/instalar-extension.ps1 | iex
+```
+
+Con Remote-SSH, WSL o contenedores, ejecútala en la terminal de VS Code conectada al equipo remoto. Después recarga la
+ventana (*Developer: Reload Window*).
+
+¿Prefieres verlo antes de ejecutarlo? Son [`instalar-extension.sh`](instalar-extension.sh) e
+[`instalar-extension.ps1`](instalar-extension.ps1). También puedes bajar el `.vsix` de
+[Releases](https://github.com/patzcode/patzcode-agent-monitor/releases/latest) y usar *Extensions → ⋯ → Install from VSIX…*
+
+### Desde el código, con la terminal `panel`
+
+```bash
+git clone https://github.com/patzcode/patzcode-agent-monitor.git ~/patzcode/panel
+cd ~/patzcode/panel
+./instalar.sh                 # la terminal: crea ~/.local/bin/panel y ~/.local/bin/agentes
+./vscode/instalar.sh          # la extensión: la arma e instala en VS Code (y en el servidor de Remote-SSH)
+```
+
+`instalar.sh` crea `panel` y `agentes` como enlaces a `panel.py`, así que cualquier cambio en el script queda
+activo sin reinstalar. Antes revisa las dependencias:
+
+- `python3` con `psutil` (obligatorio)
+- `fastfetch` y `tailscale` (opcionales: sin ellos esas secciones lo dicen y el resto funciona)
+- `herdr` (opcional: si está, se muestran sus sesiones)
+
+La extensión se arma sin `vsce` ni dependencias de npm; los detalles están en [`vscode/DESARROLLO.md`](vscode/DESARROLLO.md).
+
 ## La terminal: `panel`
 
 ### Qué muestra
@@ -140,49 +183,6 @@ Cada grupo de tarea (el código tipo `MIN-224` en la descripción del agente) ti
 fastfetch y Tailscale se consultan en hilos aparte, así el tablero no se traba si alguno tarda.
 
 **Costo.** Es el equivalente a precios de la API en USD, calculado con la tabla `PRICES` de `panel.py`: entrada, salida y lectura de caché. La escritura de caché cuesta 1,25 veces la entrada (5 min) o 2 veces (1 h), y el modo rápido cuesta el doble. Con suscripción no es lo que se cobra: sirve para comparar. **Si cambian los precios, hay que actualizar esa tabla.**
-
-## Instalación
-
-### La extensión de VS Code
-
-Una línea baja la última versión publicada y la instala; repítela para actualizar. No pide permisos de administrador.
-
-**Linux y macOS**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/patzcode/patzcode-agent-monitor/main/instalar-extension.sh | sh
-```
-
-**Windows (PowerShell)**
-
-```powershell
-irm https://raw.githubusercontent.com/patzcode/patzcode-agent-monitor/main/instalar-extension.ps1 | iex
-```
-
-Con Remote-SSH, WSL o contenedores, ejecútala en la terminal de VS Code conectada al equipo remoto. Después recarga la
-ventana (*Developer: Reload Window*).
-
-¿Prefieres verlo antes de ejecutarlo? Son [`instalar-extension.sh`](instalar-extension.sh) e
-[`instalar-extension.ps1`](instalar-extension.ps1). También puedes bajar el `.vsix` de
-[Releases](https://github.com/patzcode/patzcode-agent-monitor/releases/latest) y usar *Extensions → ⋯ → Install from VSIX…*
-
-### Desde el código, con la terminal `panel`
-
-```bash
-git clone https://github.com/patzcode/patzcode-agent-monitor.git ~/patzcode/panel
-cd ~/patzcode/panel
-./instalar.sh                 # la terminal: crea ~/.local/bin/panel y ~/.local/bin/agentes
-./vscode/instalar.sh          # la extensión: la arma e instala en VS Code (y en el servidor de Remote-SSH)
-```
-
-`instalar.sh` crea `panel` y `agentes` como enlaces a `panel.py`, así que cualquier cambio en el script queda
-activo sin reinstalar. Antes revisa las dependencias:
-
-- `python3` con `psutil` (obligatorio)
-- `fastfetch` y `tailscale` (opcionales: sin ellos esas secciones lo dicen y el resto funciona)
-- `herdr` (opcional: si está, se muestran sus sesiones)
-
-La extensión se arma sin `vsce` ni dependencias de npm; los detalles están en [`vscode/DESARROLLO.md`](vscode/DESARROLLO.md).
 
 ## Privacidad
 
