@@ -1,4 +1,4 @@
-:root { --dim: var(--vscode-descriptionForeground); --track: var(--vscode-editorWidget-border, rgba(128,128,128,.3));
+:root { --dim: var(--vscode-descriptionForeground); --track: rgba(128,128,128,.22);
         --card: var(--vscode-editorWidget-background, #252526); --col: var(--vscode-sideBar-background, rgba(128,128,128,.06));
         --ok: var(--vscode-charts-green, #30d158); --warn: var(--vscode-charts-yellow, #ffd60a); --bad: var(--vscode-charts-red, #ff453a);
         --orange: var(--vscode-charts-orange, #ff9f0a); --link: var(--vscode-textLink-foreground); }

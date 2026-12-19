@@ -142,7 +142,7 @@ def marco(titulo, editor, side=None, alto=820):
     fr = lambda h: f'<iframe srcdoc="{escape(h, quote=True)}"></iframe>'
     act = "".join(f'<i class="{"on" if k == 1 else ""}">{ICO if k == 1 else "<b></b>"}</i>' for k in range(4))
     return f"""<!DOCTYPE html><meta charset="utf-8"><style>{VARS}*{{box-sizing:border-box}}body{{margin:0;background:#181818;height:{alto}px;display:grid;
-grid-template:34px 1fr 24px/{'46px 352px 1fr' if side else '46px 1fr'};overflow:hidden}}iframe{{border:0;width:100%;height:100%;display:block}}
+grid-template:34px 1fr 24px/{'46px 330px 1fr' if side else '46px 1fr'};overflow:hidden}}iframe{{border:0;width:100%;height:100%;display:block}}
 .t{{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid #2b2b2b;color:#8b949e;font-size:12px}}.t u{{width:11px;height:11px;border-radius:50%;background:#3a3f44}}
 .t span{{flex:1;text-align:center;margin-right:50px}}.a{{border-right:1px solid #2b2b2b;display:flex;flex-direction:column;align-items:center;padding-top:8px}}
 .a i{{width:46px;height:42px;display:grid;place-items:center;border-left:2px solid transparent}}.a .on{{border-color:#4e9bcd}}.a svg{{width:24px;height:24px}}.a b{{width:19px;height:19px;border:1.6px solid #5b6268;border-radius:4px}}

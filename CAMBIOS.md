@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-19 · extensión 0.56.3 — cifras sin encimarse
+
+- Vista lateral: el gráfico de 7 días va a la derecha de la cifra, no sobre el total; si la tarjeta es muy angosta, se oculta.
+- Los cuadritos vacíos usan un gris propio: con temas de borde claro parecían llenos. Las barras de 5 h y semana miden lo mismo.
+
 ## 2026-12-19 · extensión 0.56.2 — cero avisos de CodeQL
 
 - `view.js` y `dash.js`: la clase de color de cada estado también pasa por `esc()` (era un falso positivo: sale de una tabla fija).
@@ -8,7 +13,7 @@
 
 - Avisos de CodeQL: cantidades, tamaños y totales se insertaban sin `esc()` en `view.js`, `dash.js`, `kanban.js` y `adjuntos.js`. Los textos
   ya se escapaban. Probado metiendo HTML en todos los textos, números y claves de cada pantalla.
-- Las versiones 0.56.0 y 0.56.1 quedaron solo en GitHub.
+- Las versiones 0.56.0 a 0.56.2 quedaron solo en GitHub.
 
 ## 2026-12-19 · extensión 0.56.0 — lista para publicarse
 

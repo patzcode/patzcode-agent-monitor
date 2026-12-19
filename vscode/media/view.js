@@ -125,12 +125,12 @@ function render(d) {
   cl += five ? blocks('5 h', five.pct, resets(five)) : kv('5 h', '<span class="faint">sin datos</span> <a class="link" data-act="limits" title="Claude Code solo entrega el uso a su status line: conéctala para verlo aquí">conectar</a>');
   if (week) cl += blocks('Semana', week.pct, resets(week));
   // Tres cifras grandes (hoy) con su total de 7 días debajo; lo demás, en una línea al pie
-  const tiles = ts => `<div class="kp">${ts.map(([lab, val, sub, cls, tip]) => `<div class="kpi"${tip ? ` title="${esc(tip)}"` : ''}><span class="kl">${lab}</span><b class="${cls || ''}">${val}</b><span class="ks">${sub}</span></div>`).join('')}</div>`;
+  const tiles = ts => `<div class="kp">${ts.map(([lab, val, sub, cls, tip, aux]) => `<div class="kpi"${tip ? ` title="${esc(tip)}"` : ''}><span class="kl">${lab}</span><span class="kvr"><b class="${cls || ''}">${val}</b>${aux || ''}</span><span class="ks">${sub}</span></div>`).join('')}</div>`;
   const table = rows => `<div class="tb">${rows.filter(Boolean).map(([lab, val, right]) => `<div class="tr"><span class="k">${lab}</span><span class="v">${val}</span><span class="x">${right || ''}</span></div>`).join('')}</div>`;
   const working = (n, total) => `<span class="${n ? 'ok' : 'dim'}">●</span> ${esc(n || 0)} <span class="dim">de ${esc(total)} trabajando</span>`;
   if (d.partial) cl += skTiles();
   else cl += tiles([
-    ['Costo hoy', money(c0.cost_today), `7 d ${money(c0.cost_7d)} ${spark(c0.per_day)}`, 'amt', `Estimado con los precios de la API · últimos 7 días: ${money(c0.cost_7d)}`],
+    ['Costo hoy', money(c0.cost_today), `7 d ${money(c0.cost_7d)}`, 'amt', `Estimado con los precios de la API · últimos 7 días: ${money(c0.cost_7d)}`, spark(c0.per_day)],
     ['Tokens', human(c0.tokens_today), `7 d ${c0.tokens_7d != null ? human(c0.tokens_7d) : '—'}`, '', `Entrada + salida + caché. Salida: ${human(c0.out_today)} hoy · ${c0.out_7d != null ? human(c0.out_7d) : '—'} en 7 días${c0.cache_pct != null ? ` · ${esc(c0.cache_pct)}% de la entrada vino de caché` : ''}`],
     ['Respuestas', fmtN(c0.responses_today), `7 d ${fmtN(c0.responses_7d)}`, '', 'Respuestas del modelo hoy y en los últimos 7 días']]);
   const sub = [c0.running ? `<span class="ok" title="${esc(c0.running)} subagente${c0.running === 1 ? '' : 's'} corriendo">▶ ${esc(c0.running)}</span>` : '', c0.waiting_shell ? `<span class="warn" title="${esc(c0.waiting_shell)} subagente${c0.waiting_shell === 1 ? '' : 's'} esperando un comando suyo en segundo plano">◷ ${esc(c0.waiting_shell)}</span>` : ''].filter(Boolean);
@@ -150,10 +150,10 @@ function render(d) {
     cl += '<div class="ag">' + head(g.name, g.version, '', '', '', '');
     for (const [k, lab] of [['five_hour', '5 h'], ['seven_day', 'Semana'], ['month', 'Mes']]) if (L[k]) cl += blocks(lab, L[k].pct, resets(L[k]));
     if (t.tokens || t.responses || w.tokens || w.responses) {
-      const sp = g.per_day && g.per_day.some(Boolean) ? ' ' + spark(g.per_day) : '';
+      const sp = g.per_day && g.per_day.some(Boolean) ? spark(g.per_day) : '';
       cl += tiles([
-        t.cost != null ? ['Costo hoy', money(t.cost), `7 d ${money(g.cost_7d || 0)}${sp}`, 'amt'] : null,
-        ['Tokens', human(t.tokens || 0), `7 d ${human(w.tokens || 0)}${t.cost == null ? sp : ''}`, '', `Salida: ${human(t.out || 0)} hoy · ${human(w.out || 0)} en 7 días`],
+        t.cost != null ? ['Costo hoy', money(t.cost), `7 d ${money(g.cost_7d || 0)}`, 'amt', '', sp] : null,
+        ['Tokens', human(t.tokens || 0), `7 d ${human(w.tokens || 0)}`, '', `Salida: ${human(t.out || 0)} hoy · ${human(w.out || 0)} en 7 días`, t.cost == null ? sp : ''],
         ['Respuestas', fmtN(t.responses || 0), `7 d ${fmtN(w.responses || 0)}`]].filter(Boolean));
       if (g.cost_note) cl += `<div class="ag-w dim">${esc(g.cost_note)}</div>`;
     } else if (!L.five_hour && !L.seven_day) cl += kv('Uso', `<span class="faint">${esc(g.empty || 'sin uso en 7 días')}</span>`);
