@@ -104,6 +104,7 @@ docs/capturas/        generar.py renders the README screenshots from the real vs
 - **Webviews:** strict CSP with a nonce for scripts; `style-src` needs `'unsafe-inline'` (inline `style`
   attributes); the board allows `img-src data:` only. Markdown is rendered with marked and sanitized with
   DOMPurify; links and images get `data-url` and open through the extension.
+- **Escape everything that comes in a message with `esc()`**, numbers included (counts, sizes, percentages): CodeQL (`js/xss`) checks it on every push.
 - **Linear GraphQL:** validate every query against the public schema (introspection works without a key).
   Nesting `projectMilestones` inside `projects(first: 100)` exceeds the complexity limit (HTTP 400): milestones
   are fetched in a separate top-level query. Milestone `progress` is a percentage; project `progress` is a

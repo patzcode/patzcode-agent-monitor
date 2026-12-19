@@ -1,8 +1,8 @@
 # Cambios
 
-## 0.56.0
+## 0.56.1
 
-Primera versión pública.
+Primera versión pública en el Marketplace.
 
 - **Agentes:** sesiones y subagentes de Claude Code con su estado, modelo, versión y costo; avisos cuando uno espera tu respuesta. También Codex, Gemini CLI, Copilot CLI, Cursor CLI y OpenCode.
 - **Límites y costos:** bloque de 5 horas, semana e historial por día, mes y modelo.
