@@ -21,6 +21,25 @@ test('comparar versiones', () => {
   a.ok(newer('2.1.10', '2.1.9')); a.ok(newer('3.0.0', '2.99.99')); a.ok(!newer('2.1.9', '2.1.9')); a.ok(!newer('2.1.9', '2.1.10')); a.ok(!newer('', '2.1.9')); a.ok(!newer('x', undefined));
 });
 
+describe('Avisos de la propia extensión', () => {
+  const { huella, instaladas, nueva } = cargar('version.js', []), base = path.join(casa, 'extensiones');
+  const poner = (n, v) => { fs.mkdirSync(path.join(base, n), { recursive: true }); if (v) fs.writeFileSync(path.join(base, n, 'package.json'), JSON.stringify({ version: v })); };
+  const N = 'patzcode.panel-360-';
+  test('sin carpeta no falla', () => { a.deepEqual(instaladas(base), []); a.equal(huella(base), ''); });
+  test('solo avisa de una más nueva, completa y aparecida después', () => {
+    poner(N + '0.9.0', '0.9.0'); poner(N + '0.12.0', '0.12.0'); poner('otro.panel-360-9.0.0', '9.0.0');
+    const vistas = new Set(instaladas(base).map(x => x.n));
+    a.equal(nueva(base, '0.9.0', vistas), null);             // ya estaba al arrancar
+    poner(N + '0.8.0', '0.8.0'); a.equal(nueva(base, '0.9.0', vistas), null);
+    poner(N + '0.13.0'); a.equal(nueva(base, '0.9.0', vistas), null);  // a medio copiar
+    poner(N + '0.13.0', '0.13.0'); poner(N + '0.10.0-linux-x64', '0.10.0');
+    a.equal(nueva(base, '0.9.0', vistas).v, '0.13.0');
+    fs.writeFileSync(path.join(base, '.obsolete'), JSON.stringify({ [N + '0.13.0']: true }));
+    a.equal(nueva(base, '0.9.0', vistas).v, '0.10.0');       // desinstalada
+  });
+  test('la huella cambia de una versión a otra', () => { a.match(huella(path.join(base, N + '0.9.0')), /^0\.9\.0@\d+$/); a.notEqual(huella(path.join(base, N + '0.9.0')), huella(path.join(base, N + '0.12.0'))); });
+});
+
 describe('Límites de Claude Code', () => {
   const l = cargar('limits.js', ['previousOf', 'writeSettings']), f = path.join(casa, '.claude', 'settings.json');
   const poner = s => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, typeof s === 'string' ? s : JSON.stringify(s)); };

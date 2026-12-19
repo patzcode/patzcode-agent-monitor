@@ -8,7 +8,7 @@ A live dashboard for people running **several Claude Code sessions at once**. Tw
   `panel.py` (copied to `vscode/server/` at build time), runs it with the user's Python in `--serve` mode and renders a sidebar webview and status bar items. It also has a **Linear** board (kanban,
   list, projects/milestones, issue detail with markdown) in an editor tab, and the same board for **ClickUp** and **GitHub Projects**.
 
-Human docs: `README.md` (what and why, install), `CONTRIBUTING.md` (local work, conventions), `vscode/README.md`
+Human docs: `README.md` (front page, keep it short), `docs/TERMINAL.md` (the `panel` command), `CONTRIBUTING.md` (local work, conventions), `vscode/README.md`
 (extension, public: it is the Marketplace page, short), `vscode/GUIA.md` (full reference, public, not packaged), `vscode/DESARROLLO.md` (build, install, publish), `vscode/CHANGELOG.md`
 (public changelog of the extension), `CAMBIOS.md` (full changelog). All of them are in Spanish; UI strings are Spanish too.
 
@@ -31,6 +31,7 @@ vscode/newsession.js  «+» in the herdr list creates a session (name, folder, C
 vscode/herdrenv.js    desktopEnv(): environment for herdr servers started by the extension (drops SSH_*/VSCODE_*/ELECTRON_RUN_AS_NODE
                       and remote-cli from PATH; on Linux takes the desktop's SSH agent, D-Bus and display from systemd --user)
 vscode/updates.js     checks for new Claude Code / herdr versions (opt-in), notifies once per version
+vscode/version.js     notices about the extension itself: «está listo» after an install, «Recargar» when a newer version lands in the extensions folder
 vscode/limits.js      «Conectar límites»: installs statusline.py (stdlib) as the Claude Code status line, wrapping the previous one (--then base64)
 vscode/restart.js     restarts herdr sessions so their Claude agents move to the new version, keeping conversation and flags
 vscode/clickup.js     ClickUp REST v2 client; converts lists/tasks to the Linear-shaped data kanban.js expects (lists act as projects)

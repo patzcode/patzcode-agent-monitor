@@ -6,6 +6,7 @@ Todo lo que hace la extensión, en detalle. Para empezar, basta el [README](READ
 - [Comandos](#comandos)
 - [Atajos](#atajos)
 - [Ajustes](#ajustes)
+- [Compatibilidad](#compatibilidad)
 - [Cómo funciona](#cómo-funciona)
 
 ## Qué trae
@@ -174,6 +175,26 @@ muestra un diagnóstico de Python, herdr, Tailscale, Linear, ClickUp y GitHub. T
 - `panel360.python`: intérprete de Python 3.9+ con psutil. Vacío: el entorno propio de la extensión, si lo
   preparaste, o `python3`, `python` o `py` del sistema.
 - `panel360.command` (avanzado): otro `panel.py` u otro comando que entienda `--serve`.
+
+## Compatibilidad
+
+| | Linux | macOS | Windows |
+|---|:-:|:-:|:-:|
+| Sesiones, costos, límites y tableros | ✓ | ✓ | ✓ |
+| CPU, memoria, disco y red | ✓ | ✓ | ✓ |
+| Pasar archivos a los agentes | ✓ | ✓ | ✓ |
+| Temperatura del procesador | ✓ | — | — |
+| Memoria que usa VS Code | ✓ | — | — |
+
+### Qué trae cada tablero
+
+| | Linear | ClickUp | GitHub Projects |
+|---|:-:|:-:|:-:|
+| Tablero y lista | ✓ | ✓ | ✓ |
+| Cambiar el estado al arrastrar | ✓ | ✓ | ✓ |
+| Detalle con comentarios e imágenes | ✓ | ✓ | ✓ |
+| Agrupar por milestone | ✓ | — | ✓ |
+| Vista de proyectos | ✓ | — | — |
 
 ## Cómo funciona
 

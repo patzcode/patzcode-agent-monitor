@@ -13,6 +13,7 @@ const clickup = require('./clickup');
 const github = require('./github');
 const restart = require('./restart');
 const updates = require('./updates');
+const version = require('./version');
 const newsession = require('./newsession');
 const agentpick = require('./agentpick');
 const adjuntos = require('./adjuntos');
@@ -620,9 +621,10 @@ function updateMem() {
 function activate(ctx) {
   extCtx = ctx;
   // Bienvenida: se abre sola la primera vez. Quien ya usaba el panel (tiene vistas guardadas) no la ve de nuevo.
+  let bienvenida = false;
   if (!ctx.globalState.get('panel360.onboarded')) {
     if (ctx.globalState.get('panel360.ui.view') || ctx.globalState.get('panel360.ui.dash')) ctx.globalState.update('panel360.onboarded', true);
-    else setTimeout(() => openDash('inicio'), 1500);
+    else { bienvenida = true; setTimeout(() => openDash('inicio'), 1500); }
   }
   if (vscode.env.remoteName) {
     markRemoteFocus();
@@ -723,6 +725,7 @@ function activate(ctx) {
     { dispose: stop },
   );
   start();
+  version.register(ctx, { bienvenida, abierta: () => !!view });
 }
 
 function deactivate() { stop(); }

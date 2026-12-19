@@ -1,5 +1,12 @@
 # Cambios
 
+## 2026-12-19 · extensión 0.56.5 — avisos al instalar y al actualizar
+
+- Al instalarla o reinstalarla, avisa «Panel 360 está listo» con el botón **Abrir** (la primera vez se abre la bienvenida, sin aviso).
+- Al actualizarla, cada ventana abierta avisa que sigue con la versión anterior, con el botón **Recargar**. Lo hace `version.js`,
+  que mira cada 5 s la carpeta de extensiones; funciona desde esta versión en adelante.
+- README del repositorio y de la extensión, más cortos: el detalle de la terminal pasó a `docs/TERMINAL.md` y la compatibilidad a la guía.
+
 ## 2026-12-19 · instalador de una línea
 
 - `instalar-extension.sh` (Linux, macOS) e `instalar-extension.ps1` (Windows): bajan el `.vsix` de la última versión de GitHub y lo

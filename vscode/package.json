@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/patzcode/patzcode-agent-monitor/issues"
   },
-  "version": "0.56.4",
+  "version": "0.56.5",
   "publisher": "patzcode",
   "engines": {
     "vscode": "^1.90.0"
@@ -572,6 +572,7 @@
     "filefetch.js",
     "restart.js",
     "updates.js",
+    "version.js",
     "newsession.js",
     "adjuntos.js",
     "herdrenv.js",
