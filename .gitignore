@@ -1,0 +1,20 @@
+# Plan local (no versionado)
+TODO.md
+
+# Python
+__pycache__/
+*.pyc
+
+# Copias locales de versiones anteriores (el historial vive en git)
+versiones/
+
+# Extensión empaquetada (se arma con vscode/empaquetar.py)
+*.vsix
+node_modules/
+
+# Entorno y secretos
+.env
+.env.*
+
+# Copia de panel.py que arma vscode/empaquetar.py
+vscode/server/

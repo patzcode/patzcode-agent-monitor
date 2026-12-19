@@ -1,0 +1,29 @@
+/* Buscador y filtro: de la lista de herdr, en la vista lateral y el Resumen */
+[hidden] { display: none !important; }
+.fbar { padding: 2px 0 6px; }
+.fline { display: flex; align-items: center; gap: 4px; }
+.fq { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; height: 22px; box-sizing: border-box; padding: 0 2px 0 7px; border: 1px solid var(--vscode-input-border, rgba(128,128,128,.3)); border-radius: 4px; background: var(--vscode-input-background, transparent); color: var(--dim); }
+.fq:focus-within { border-color: var(--vscode-focusBorder, var(--brand)); }
+.fq input { flex: 1 1 auto; min-width: 0; width: 100%; border: 0; outline: 0; padding: 0; background: transparent; color: var(--vscode-input-foreground, var(--vscode-foreground)); font: inherit; }
+.fq input::placeholder { color: var(--vscode-input-placeholderForeground, var(--dim)); }
+.fbar button { border: 0; background: transparent; color: var(--dim); font: inherit; cursor: pointer; padding: 0; }
+.fbar .fx { width: 18px; line-height: 18px; }
+.fbar .fb { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 4px; }
+.fbar .fb:hover, .fbar .fb[aria-expanded="true"] { background: var(--vscode-list-hoverBackground, rgba(128,128,128,.15)); color: var(--vscode-foreground); }
+.fbar .fb.on { color: var(--brand); }
+.fbtn { display: inline-flex; align-items: center; align-self: center; padding: 2px 4px; }
+.fbtn[aria-expanded="true"] { color: var(--vscode-foreground); }
+.fbtn.on, .fbtn.on:hover { color: var(--brand); }
+.fbar :is(button, a, input[type=checkbox]):focus-visible { outline: 1px solid var(--vscode-focusBorder, var(--brand)); outline-offset: 1px; }
+.fmenu { position: relative; margin-top: 6px; }
+.fseg { display: flex; border: 1px solid rgba(128,128,128,.3); border-radius: 4px; overflow: hidden; }
+.fbar .fseg button { flex: 1 1 0; padding: 1px 4px; font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fseg button + button { border-left: 1px solid rgba(128,128,128,.3); }
+.fbar .fseg button[aria-pressed="true"] { background: rgba(128,128,128,.22); color: var(--vscode-foreground); }
+.fcs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.fc { max-width: 100%; box-sizing: border-box; padding: 0 7px; border: 1px solid rgba(128,128,128,.35); border-radius: 3px; font-size: .9em; line-height: 18px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.fc:not(:has(:checked)) { color: var(--dim); opacity: .65; border-style: dashed; text-decoration: line-through; }
+.fc:has(:focus-visible) { outline: 1px solid var(--vscode-focusBorder, var(--brand)); outline-offset: 1px; }
+.fnote { padding-top: 4px; font-size: .9em; } .fnote .link { margin: 0 0 0 4px; }
+.ffirst { background: var(--vscode-list-inactiveSelectionBackground, rgba(128,128,128,.18)); }
+.fcount { color: var(--brand); }

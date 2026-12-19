@@ -1,0 +1,31 @@
+name: Algo no funciona
+description: Cuéntanos qué pasó
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Este texto es público.** No pegues tokens, correos ni nombres de proyectos; tapa esos datos en las capturas."
+  - type: textarea
+    id: que
+    attributes:
+      label: ¿Qué pasó y qué esperabas?
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para repetirlo
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Panel 360 y de VS Code
+      placeholder: 0.56.0 · VS Code 1.110
+    validations:
+      required: true
+  - type: dropdown
+    id: so
+    attributes:
+      label: Sistema donde corre Claude Code
+      options: [Linux, macOS, Windows, WSL, Remoto por SSH]
+    validations:
+      required: true
