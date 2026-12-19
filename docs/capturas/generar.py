@@ -131,10 +131,10 @@ def lateral():
 def panel(tab):
     return pagina(["filter.css", "dash.css"], ["filter.js", "settings.js", "dash.js"], dict(tab=tab, cards=dict(order=["ses", "lin", "hd", "sys"], hidden=[], size=dict(ses=[4, 7], lin=[2, 5], sys=[2, 5]))), dict(envia=COMUN), "#1f1f1f", extra="body{margin:0}")
 
-def tablero():
+def tablero(vista="board", prov="", abrir=True):
     return pagina(["kanban.css"], ["vendor/marked.js", "vendor/purify.js", "kanban.js"], None,
-                  dict(responde=dict(ready=BOARD, detail=dict(type="detail", issue=DETALLE))), "#1f1f1f", body="data-state='{\"mode\":\"board\",\"dw\":400}'",
-                  tras="setTimeout(()=>document.querySelector('[data-id=\"i101\"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),300)")
+                  dict(responde=dict(ready=BOARD, detail=dict(type="detail", issue=DETALLE))), "#1f1f1f", body=(f'data-prov="{prov}" ' if prov else "") + "data-state='" + json.dumps(dict(mode=vista, dw=400)) + "'",
+                  tras="setTimeout(()=>document.querySelector('[data-id=\"i101\"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),300)" if abrir else "")
 
 ICO = open(os.path.join(MEDIA, "icon-color.svg")).read()
 def marco(titulo, editor, side=None, alto=820):
@@ -171,7 +171,7 @@ def main():
         with tempfile.TemporaryDirectory() as t:
             f = os.path.join(t, "p.html"); open(f, "w").write(hacer())
             png = os.path.join(AQUI, n + ".png")
-            subprocess.run([exe, "--no-sandbox", "--disable-gpu", "--allow-file-access-from-files", "--force-device-scale-factor=1.5", "--virtual-time-budget=5000",
+            subprocess.run([exe, "--headless", "--no-sandbox", "--disable-gpu", "--allow-file-access-from-files", "--force-device-scale-factor=1.5", "--virtual-time-budget=5000",
                             f"--user-data-dir={t}/u", f"--window-size={w},{h}", f"--screenshot={png}", "file://" + f], check=True, timeout=90, stderr=subprocess.DEVNULL)
             print(png, os.path.getsize(png) // 1024, "KB")
 

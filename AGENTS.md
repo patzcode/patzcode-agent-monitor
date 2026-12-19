@@ -37,6 +37,7 @@ vscode/media/         view.js/.css (sidebar), dash.js/.css (full panel tab: Resu
 vscode/empaquetar.py  copies ../panel.py to server/ and builds the .vsix as a plain zip from package.json "files" (no vsce)
 vscode/instalar.sh    builds and installs locally and into ~/.vscode-server (Remote-SSH)
 vscode/publicar.sh    validates and packages with vsce (the .vsix is uploaded by hand to the Marketplace); --openvsx publishes to Open VSX
+tests/                unit tests (stdlib unittest, node:test; no deps, no network, made-up data) and inyeccion.py (HTML injection in Chromium); release.yml requires them
 docs/capturas/        generar.py renders the README screenshots from the real vscode/media pages with made-up data
 ```
 
@@ -117,9 +118,11 @@ docs/capturas/        generar.py renders the README screenshots from the real vs
 
 ```bash
 python3 -m py_compile panel.py vscode/empaquetar.py
+python3 -W ignore -m unittest discover -s tests
+node --test tests/*.test.js
+python3 tests/inyeccion.py   # HTML injection on every screen; needs Chromium (Playwright's headless shell or $CHROMIUM)
 HOME=$(mktemp -d) python3 panel.py --once > /dev/null
-for f in vscode/extension.js vscode/vscodemem.js vscode/linear.js vscode/media/view.js vscode/media/dash.js vscode/media/kanban.js vscode/media/settings.js vscode/media/filter.js vscode/clickup.js vscode/restart.js vscode/updates.js vscode/newsession.js vscode/agentpick.js vscode/adjuntos.js vscode/herdrenv.js; do node --check "$f"; done
-python3 vscode/empaquetar.py
-shellcheck -S warning instalar.sh vscode/instalar.sh vscode/publicar.sh
+for f in vscode/*.js vscode/media/*.js; do node --check "$f"; done
+shellcheck -S warning instalar.sh vscode/*.sh
 vscode/publicar.sh   # vsce must package with no warnings (needs network for npx)
 ```

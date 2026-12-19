@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:  # release.yml: sin estas pruebas en verde no se crea una versión
 
 permissions:
   contents: read
@@ -36,8 +37,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
       - run: pip install psutil
       - run: python -m py_compile panel.py vscode/empaquetar.py vscode/statusline.py
+      - name: Pruebas unitarias de Python
+        run: python -W ignore -m unittest discover -s tests
+      - name: Pruebas unitarias de la extensión
+        run: node --test tests/*.test.js
       # Arranca sin Claude Code ni datos: las secciones vacías lo dicen y no falla.
       - name: panel --serve entrega JSON
         run: |
@@ -68,6 +76,16 @@ jobs:
           path: vscode/*.vsix
           if-no-files-found: error
           retention-days: 14
+
+  inyeccion:
+    name: inyección de HTML
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: CHROMIUM="$(command -v google-chrome)" python3 tests/inyeccion.py -v
 
   scripts:
     runs-on: ubuntu-latest

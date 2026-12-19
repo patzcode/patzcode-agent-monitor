@@ -1,6 +1,6 @@
 name: Publicar
 
-# 1. Al subir una etiqueta vX.Y.Z se arma el .vsix y se crea la versión en GitHub.
+# 1. Al subir una etiqueta vX.Y.Z corren todas las pruebas y, solo si pasan, se arma el .vsix y se crea la versión en GitHub.
 # 2. Publicarla en el Marketplace es aparte y a mano (Run workflow), y espera la aprobación del entorno «marketplace».
 #    Usa Trusted Publishing: no hay tokens guardados. Ver vscode/DESARROLLO.md.
 on:
@@ -15,8 +15,15 @@ on:
 permissions: {}
 
 jobs:
+  pruebas:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   github:
     name: Versión en GitHub
+    needs: pruebas
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10

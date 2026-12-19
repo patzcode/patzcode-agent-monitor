@@ -1,5 +1,13 @@
 # Cambios
 
+## 2026-12-19 · extensión 0.56.4 — pruebas automáticas
+
+- Tablero: el nombre de un campo propio del Project se insertaba sin escapar en el botón de su filtro (`fButton`). Lo encontró la
+  prueba de inyección nueva. El buscador ya no falla si un proyecto llega sin dueño.
+- `tests/`: pruebas unitarias de costos, tokens, historial, límites, otros agentes, status line, tableros, destino de cada token,
+  cambios de estado y reinicio de sesiones; y `inyeccion.py`, que mete HTML en cada dato de las pantallas y hace clic en todo.
+- `release.yml` no crea una versión si alguna prueba falla.
+
 ## 2026-12-19 · extensión 0.56.3 — cifras sin encimarse
 
 - Vista lateral: el gráfico de 7 días va a la derecha de la cifra, no sobre el total; si la tarjeta es muy angosta, se oculta.
@@ -13,7 +21,7 @@
 
 - Avisos de CodeQL: cantidades, tamaños y totales se insertaban sin `esc()` en `view.js`, `dash.js`, `kanban.js` y `adjuntos.js`. Los textos
   ya se escapaban. Probado metiendo HTML en todos los textos, números y claves de cada pantalla.
-- Las versiones 0.56.0 a 0.56.2 quedaron solo en GitHub.
+- Las versiones 0.56.0 a 0.56.3 quedaron solo en GitHub.
 
 ## 2026-12-19 · extensión 0.56.0 — lista para publicarse
 

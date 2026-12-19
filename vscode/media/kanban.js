@@ -470,10 +470,10 @@ function fButton(k, label, opts, sel, isOn) {
   const on = opts.filter(isOn);
   const val = on.length === 1 ? on[0].short || on[0].name : k === 'state' ? `${on.length} de ${opts.length}` : `${on.length}`;
   const active = sel.length > 0;
-  return `<span class="fwrap"><span class="fbtn${active ? ' on' : ''}${ui.pop === 'f:' + k ? ' open' : ''}" data-pop="f:${k}" title="Filtrar por ${esc(label.toLowerCase())}">
-      <span class="fl">${esc(label)}</span>${active ? `<span class="fv">${esc(val)}</span><span class="fx" data-fclear="${k}" title="Quitar este filtro">✕</span>` : chev}</span>
-    ${ui.pop === 'f:' + k ? `<div class="pop fpop"><div class="fphead">${esc(label)}${active ? `<span class="lnk" data-fclear="${k}">limpiar</span>` : ''}</div>
-      ${opts.map(o => `<div class="fopt${isOn(o) ? ' on' : ''}${o.c ? '' : ' zero'}" data-fopt="${k}" data-v="${esc(o.id)}"><span class="ck">${isOn(o) ? '✓' : ''}</span>${o.head}<span class="name">${esc(o.name)}</span><span class="n">${o.c}</span></div>`).join('') || '<div class="dim pad">Sin opciones</div>'}</div>` : ''}</span>`;
+  return `<span class="fwrap"><span class="fbtn${active ? ' on' : ''}${ui.pop === 'f:' + k ? ' open' : ''}" data-pop="f:${esc(k)}" title="Filtrar por ${esc(label.toLowerCase())}">
+      <span class="fl">${esc(label)}</span>${active ? `<span class="fv">${esc(val)}</span><span class="fx" data-fclear="${esc(k)}" title="Quitar este filtro">✕</span>` : chev}</span>
+    ${ui.pop === 'f:' + k ? `<div class="pop fpop"><div class="fphead">${esc(label)}${active ? `<span class="lnk" data-fclear="${esc(k)}">limpiar</span>` : ''}</div>
+      ${opts.map(o => `<div class="fopt${isOn(o) ? ' on' : ''}${o.c ? '' : ' zero'}" data-fopt="${esc(k)}" data-v="${esc(o.id)}"><span class="ck">${isOn(o) ? '✓' : ''}</span>${o.head}<span class="name">${esc(o.name)}</span><span class="n">${o.c}</span></div>`).join('') || '<div class="dim pad">Sin opciones</div>'}</div>` : ''}</span>`;
 }
 
 // Redibujar sin saltos: se conserva el scroll del tablero, de cada columna y de la lista, y con animate=true
@@ -562,7 +562,7 @@ function picker() {
   const items = pickItems();
   let n = 0, html = '';
   for (const it of items) {
-    if (it.head) { html += `<div class="phead">${esc(it.head)}</div>`; continue; }
+    if (!it.p) { html += `<div class="phead">${esc(it.head)}</div>`; continue; }
     if (n >= PICK_MAX) continue;
     const p = it.p, sel = p.id === data.current, on = n === ui.pi, sp = p.kind === 'space', fd = p.kind === 'folder';
     const open = ui.pexp.has(p.id), canExp = !it.rec && !ui.pq && (sp || fd);

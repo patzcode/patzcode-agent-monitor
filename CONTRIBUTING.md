@@ -28,20 +28,24 @@ Después de instalar la extensión, recarga la ventana: *Developer: Reload Windo
 
 ## Probar un cambio
 
-Lo mismo que corre el CI:
+Lo mismo que corre el CI en Linux, macOS y Windows:
 
 ```bash
-python3 -m py_compile panel.py vscode/empaquetar.py
-HOME=$(mktemp -d) python3 panel.py --once > /dev/null          # arranca sin datos
+python3 -W ignore -m unittest discover -s tests   # costos, tokens, límites, otros agentes, status line
+node --test tests/*.test.js                       # tableros, destino de los tokens, reinicio de sesiones
+python3 tests/inyeccion.py                        # mete HTML en cada dato de las pantallas (necesita Chromium)
+HOME=$(mktemp -d) python3 panel.py --once > /dev/null   # arranca sin datos
 for f in vscode/*.js vscode/media/*.js; do node --check "$f"; done
-python3 -c 'import json; json.load(open("vscode/package.json"))'
-python3 vscode/empaquetar.py                                     # arma el .vsix
-shellcheck -S warning instalar.sh vscode/instalar.sh
+./vscode/publicar.sh                              # valida y arma el .vsix
+shellcheck -S warning instalar.sh vscode/*.sh
 ```
 
-Para la vista lateral y el tablero no hay pruebas automáticas de interfaz: se revisan en VS Code o abriendo
-`media/kanban.js` con datos de ejemplo en un navegador. Las consultas a Linear se validan contra su esquema
-público (la introspección de `https://api.linear.app/graphql` no pide API key).
+- Las pruebas no usan internet ni tus datos: todo es inventado y va en carpetas temporales.
+- `tests/inyeccion.py` usa las páginas de `docs/capturas/generar.py`. Si agregas una pantalla, súmala a `paginas()`. Chromium se
+  instala con `npx playwright install chromium-headless-shell`, o se indica en la variable `CHROMIUM`.
+- `tests/cargar.js` carga un archivo de la extensión sin VS Code y deja a la vista sus funciones internas.
+- Arrastrar tarjetas, copiar imágenes y los diálogos se revisan a mano en VS Code.
+- Las consultas a Linear se validan contra su esquema público (la introspección de `https://api.linear.app/graphql` no pide API key).
 
 ## Convenciones
 
