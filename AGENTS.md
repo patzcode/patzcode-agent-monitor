@@ -16,6 +16,8 @@ Human docs: `README.md` (what and why, install), `CONTRIBUTING.md` (local work, 
 
 ```
 panel.py              TUI + `--serve` (JSON line per refresh) + `--once` + deep links (--session, --agent, --uso, --procesos)
+instalar-extension.sh/.ps1  one-line installers (curl | sh, irm | iex): latest GitHub release .vsix into the editor. Documented only in the root
+                      README: keep download-and-run commands out of vscode/README.md (it ships in the package and Marketplace filters may flag it)
 instalar.sh           symlinks ~/.local/bin/panel and ~/.local/bin/agentes to panel.py
 vscode/extension.js   finds Python 3.9+ with psutil (setting, own venv in globalStorage, system), spawns server/panel.py --serve, status bar, sidebar
 vscode/vscodemem.js   VS Code's own memory and swap (PSS from /proc, same-executable process tree) for the status bar

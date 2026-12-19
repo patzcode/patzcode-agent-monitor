@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-19 · instalador de una línea
+
+- `instalar-extension.sh` (Linux, macOS) e `instalar-extension.ps1` (Windows): bajan el `.vsix` de la última versión de GitHub y lo
+  instalan en el editor. `tests/instalador.sh` los prueba en los tres sistemas con un `code` de mentira.
+
 ## 2026-12-19 · extensión 0.56.4 — pruebas automáticas
 
 - Tablero: el nombre de un campo propio del Project se insertaba sin escapar en el botón de su filtro (`fButton`). Lo encontró la

@@ -143,6 +143,31 @@ fastfetch y Tailscale se consultan en hilos aparte, así el tablero no se traba 
 
 ## Instalación
 
+### La extensión de VS Code
+
+Una línea baja la última versión publicada y la instala; repítela para actualizar. No pide permisos de administrador.
+
+**Linux y macOS**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/patzcode/patzcode-agent-monitor/main/instalar-extension.sh | sh
+```
+
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/patzcode/patzcode-agent-monitor/main/instalar-extension.ps1 | iex
+```
+
+Con Remote-SSH, WSL o contenedores, ejecútala en la terminal de VS Code conectada al equipo remoto. Después recarga la
+ventana (*Developer: Reload Window*).
+
+¿Prefieres verlo antes de ejecutarlo? Son [`instalar-extension.sh`](instalar-extension.sh) e
+[`instalar-extension.ps1`](instalar-extension.ps1). También puedes bajar el `.vsix` de
+[Releases](https://github.com/patzcode/patzcode-agent-monitor/releases/latest) y usar *Extensions → ⋯ → Install from VSIX…*
+
+### Desde el código, con la terminal `panel`
+
 ```bash
 git clone https://github.com/patzcode/patzcode-agent-monitor.git ~/patzcode/panel
 cd ~/patzcode/panel
@@ -173,6 +198,7 @@ La extensión se arma sin `vsce` ni dependencias de npm; los detalles están en 
 ```
 .
 ├── panel.py           el tablero de la terminal (un solo archivo; solo depende de psutil)
+├── instalar-extension.sh / .ps1   instalan la extensión con una línea
 ├── instalar.sh        crea los enlaces en ~/.local/bin y revisa dependencias
 ├── vscode/            extensión Panel 360 (usa panel --serve) y tableros de Linear, ClickUp y GitHub
 │   ├── extension.js   proceso, barra de estado y vista lateral

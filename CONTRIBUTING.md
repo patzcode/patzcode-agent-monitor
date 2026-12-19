@@ -36,6 +36,7 @@ node --test tests/*.test.js                       # tableros, destino de los tok
 python3 tests/inyeccion.py                        # mete HTML en cada dato de las pantallas (necesita Chromium)
 HOME=$(mktemp -d) python3 panel.py --once > /dev/null   # arranca sin datos
 for f in vscode/*.js vscode/media/*.js; do node --check "$f"; done
+bash tests/instalador.sh                          # el instalador de una línea (baja la última versión de GitHub)
 ./vscode/publicar.sh                              # valida y arma el .vsix
 shellcheck -S warning instalar.sh vscode/*.sh
 ```
