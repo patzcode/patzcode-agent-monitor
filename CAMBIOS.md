@@ -1,10 +1,14 @@
 # Cambios
 
+## 2026-12-19 · extensión 0.56.2 — cero avisos de CodeQL
+
+- `view.js` y `dash.js`: la clase de color de cada estado también pasa por `esc()` (era un falso positivo: sale de una tabla fija).
+
 ## 2026-12-19 · extensión 0.56.1 — los números también se escapan
 
 - Avisos de CodeQL: cantidades, tamaños y totales se insertaban sin `esc()` en `view.js`, `dash.js`, `kanban.js` y `adjuntos.js`. Los textos
   ya se escapaban. Probado metiendo HTML en todos los textos, números y claves de cada pantalla.
-- La 0.56.0 quedó solo en GitHub; la primera del Marketplace es esta.
+- Las versiones 0.56.0 y 0.56.1 quedaron solo en GitHub.
 
 ## 2026-12-19 · extensión 0.56.0 — lista para publicarse
 

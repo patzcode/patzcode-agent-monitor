@@ -31,7 +31,7 @@ let data = null, linearSum = null, clickupSum = null, githubSum = null, error = 
 // ── piezas ──────────────────────────────────────────────────────────────────────────────
 // key: la tarjeta tiene altura fija y scroll interno, que se conserva al actualizar; foot: pie fijo debajo del scroll
 const card = (title, body, { note = '', cls = '', act = '', key = '', foot = '' } = {}) =>
-  `<section class="card ${cls}"${key ? ` data-card="${key}"` : ''}><header${key ? ' draggable="true" title="Arrastra para mover la tarjeta"' : ''}>${key ? '<span class="grab" aria-hidden="true">⠿</span>' : ''}<h2>${title}</h2>${note ? `<span class="note">${note}</span>` : ''}${act}${key ? `<span class="cctl"><button data-ch="${key}" title="Ocultar esta tarjeta (se recupera abajo, en «mostrar todas»)" aria-label="Ocultar">×</button></span>` : ''}</header><div class="cbody"${key ? ` data-k="${key}"` : ''}>${body}</div>${foot ? `<div class="cfoot">${foot}</div>` : ''}${key ? `<span class="rsz" data-rsz="${key}" title="Arrastra para cambiar el tamaño · doble clic: tamaño original"></span>` : ''}</section>`;
+  `<section class="card ${esc(cls)}"${key ? ` data-card="${key}"` : ''}><header${key ? ' draggable="true" title="Arrastra para mover la tarjeta"' : ''}>${key ? '<span class="grab" aria-hidden="true">⠿</span>' : ''}<h2>${title}</h2>${note ? `<span class="note">${note}</span>` : ''}${act}${key ? `<span class="cctl"><button data-ch="${key}" title="Ocultar esta tarjeta (se recupera abajo, en «mostrar todas»)" aria-label="Ocultar">×</button></span>` : ''}</header><div class="cbody"${key ? ` data-k="${key}"` : ''}>${body}</div>${foot ? `<div class="cfoot">${foot}</div>` : ''}${key ? `<span class="rsz" data-rsz="${key}" title="Arrastra para cambiar el tamaño · doble clic: tamaño original"></span>` : ''}</section>`;
 // Tarjetas del resumen: orden, ancho y ocultas, a gusto del usuario (se guardan con el resto de la vista)
 // Grilla de 6 columnas y filas de 48 px: tamaño por defecto [columnas, filas] de cada tarjeta
 const ROW = 48, GAP = 16;
@@ -44,7 +44,7 @@ const cardPos = k => { const o = cardsUi().order, i = o.indexOf(k); return i < 0
 const meter = (p, label, extra = '') => p == null ? '' :
   `<div class="meter"><span class="ml">${esc(label)}</span><span class="track"><span class="fill ${level(p)}" style="width:${Math.min(100, Math.max(0, p))}%"></span></span><b class="mv ${level(p)}">${Math.round(p)}%</b><span class="mx">${extra}</span></div>`;
 // Métrica de la franja: etiqueta, cifra con un gráfico chico a la derecha (aux) y una línea de detalle (entera en el tooltip)
-const kpi = (label, value, sub = '', cls = '', aux = '') => `<div class="kpi ${cls}"><div class="kl">${label}</div><div class="kvr"><div class="kv">${value}</div>${aux}</div><div class="ks" title="${esc(sub.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim())}">${sub}</div></div>`;
+const kpi = (label, value, sub = '', cls = '', aux = '') => `<div class="kpi ${esc(cls)}"><div class="kl">${label}</div><div class="kvr"><div class="kv">${value}</div>${aux}</div><div class="ks" title="${esc(sub.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim())}">${sub}</div></div>`;
 const kblk = p => `<span class="kblk" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => { const f = Math.max(0, Math.min(1, p / 10 - i)); return `<i class="${f >= .999 ? level(p) : f > 0 ? level(p) + ' half' : ''}"></i>`; }).join('')}</span>`;
 const empty = t => `<p class="empty">${t}</p>`;
 
@@ -111,7 +111,7 @@ function resumen(d) {
       x.version && x.version !== c.version ? `<span class="tag warn" title="Versión ${esc(x.version)}; la actual es ${esc(c.version)}">v${esc(x.version)}</span>` : '',
       x.herdr ? `<span class="tag blue" title="Corre dentro de herdr">herdr ${esc(x.herdr)}</span>` : ''].join('');
     rows += `<tr class="click" data-act="session" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Ir a esta sesión: su panel en herdr o su terminal">
-      <td><span class="st ${cls}">${ico} ${esc(txt)}</span><div class="faint">${esc(x.quiet)}</div></td>
+      <td><span class="st ${esc(cls)}">${ico} ${esc(txt)}</span><div class="faint">${esc(x.quiet)}</div></td>
       <td class="nm"><b>${esc(x.name)}</b> ${tags}<div class="faint path">${esc(x.cwd)}</div></td>
       <td>${x.running || x.waiting_shell ? [x.running ? `<span class="ok">▶ ${esc(x.running)} corriendo</span>` : '', x.waiting_shell ? `<span class="warn" title="Terminaron su turno pero un comando suyo sigue vivo">◷ ${esc(x.waiting_shell)} esperando shell</span>` : ''].filter(Boolean).join('<br>') : x.today_n ? `<span class="dim">${esc(x.today_n)} hoy</span>` : '<span class="faint">—</span>'}${x.shells ? `<div class="faint">${esc(x.shells)} shell${x.shells === 1 ? '' : 's'} vivo${x.shells === 1 ? '' : 's'}</div>` : ''}</td>
       <td class="num amt">${d.partial ? '<span class="sk inl"></span>' : money(x.cost_today)}</td>
@@ -133,7 +133,7 @@ function resumen(d) {
         <span class="dim grow">${h.running ? esc(ws) : 'detenida'}</span><span class="cp rm" data-act="herdrRemove" data-name="${esc(h.name)}" title="${h.running ? 'Detener o eliminar esta sesión' : 'Eliminar esta sesión'}">×</span><span class="cp" data-act="copy" data-text="${esc(h.attach)}" title="Copiar: ${esc(h.attach)}">⧉</span></div>`;
       for (const a of h.agents) {
         const [cls, txt] = HST[a.status] || ['dim', a.status];
-        hh += `<div class="item sub click" data-st="${cls}" data-act="herdr" data-name="${esc(h.name)}" data-pane="${esc(a.pane)}" title="Ir a este agente: abre la sesión «${esc(h.name)}» en su tab y panel (${esc(a.pane)})"><span class="${cls}" title="Agente ${esc(txt)}">${a.status === 'working' ? '▶' : '○'}</span><span class="grow">${esc(a.title)}</span><span class="${cls}">${esc(txt)}</span><span class="faint" title="Panel ${esc(a.pane)} en herdr">${esc(a.agent)}</span></div>`;
+        hh += `<div class="item sub click" data-st="${esc(cls)}" data-act="herdr" data-name="${esc(h.name)}" data-pane="${esc(a.pane)}" title="Ir a este agente: abre la sesión «${esc(h.name)}» en su tab y panel (${esc(a.pane)})"><span class="${esc(cls)}" title="Agente ${esc(txt)}">${a.status === 'working' ? '▶' : '○'}</span><span class="grow">${esc(a.title)}</span><span class="${esc(cls)}">${esc(txt)}</span><span class="faint" title="Panel ${esc(a.pane)} en herdr">${esc(a.agent)}</span></div>`;
       }
     }
     main.push(card(`herdr <span class="n">${d.herdr.filter(h => h.running).length}/${d.herdr.length}</span>`, hh, { key: 'hd', act: (() => {
@@ -148,7 +148,7 @@ function resumen(d) {
     let jj = '';
     for (const j of d.jobs) {
       const cls = j.state === 'trabajando' ? 'ok' : j.state === 'esperando' ? 'warn' : j.state === 'terminado' ? 'dim' : 'orange';
-      jj += `<div class="item click" data-act="copy" data-text="${esc(j.attach)}" title="Copiar: ${esc(j.attach)}"><span class="${cls}">●</span><b>${esc(j.name)}</b><span class="${cls}">${esc(j.state)}</span><span class="dim grow">hace ${esc(j.ago)}${j.detail ? ' · ' + esc(j.detail) : ''}</span><span class="mono blue">${esc(j.attach)}</span></div>`;
+      jj += `<div class="item click" data-act="copy" data-text="${esc(j.attach)}" title="Copiar: ${esc(j.attach)}"><span class="${esc(cls)}">●</span><b>${esc(j.name)}</b><span class="${esc(cls)}">${esc(j.state)}</span><span class="dim grow">hace ${esc(j.ago)}${j.detail ? ' · ' + esc(j.detail) : ''}</span><span class="mono blue">${esc(j.attach)}</span></div>`;
     }
     main.push(card(`En segundo plano <span class="n">${d.jobs.length}</span>`, jj, { key: 'jobs' }));
   }
@@ -340,7 +340,7 @@ function uso(d) {
     if (!rows.length) return card(title, empty('Sin usos registrados.'));
     const mx = Math.max(...rows.map(r => r[1]));
     return card(title, `<div class="item hd"><span class="nmc"></span><span class="barg"></span><span class="num w70">7 días</span><span class="num w70">30 días</span></div>` + rows.map(([n, c30, c7]) =>
-      `<div class="item" title="${esc(n)}"><span class="nmc ell">${esc(n)}</span><span class="hbar barg ${cls}"><span style="width:${Math.max(2, c30 / mx * 100)}%"></span></span><span class="num dim w70">${esc(c7)}</span><b class="num w70">${esc(c30)}</b></div>`).join(''));
+      `<div class="item" title="${esc(n)}"><span class="nmc ell">${esc(n)}</span><span class="hbar barg ${esc(cls)}"><span style="width:${Math.max(2, c30 / mx * 100)}%"></span></span><span class="num dim w70">${esc(c7)}</span><b class="num w70">${esc(c30)}</b></div>`).join(''));
   };
   return heat + `<div class="grid two">${top('Skills más usadas', u.skills, 'p')}${top('Conectores más usados', u.mcp, 'b')}</div>`;
 }

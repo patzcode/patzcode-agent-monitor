@@ -91,7 +91,7 @@ function usage(u) {
     if (!rows.length) return `<div class="sub-t">${title}</div><p class="faint">sin usos registrados</p>`;
     const mx = Math.max(...rows.map(r => r[1]));
     return `<div class="sub-t">${title} <span class="dim">· 7 d / 30 d</span></div>` + rows.map(([n, c30, c7]) =>
-      `<div class="row" title="${esc(n)}"><span class="name">${esc(n)}</span><span class="mini"><span class="${cls}" style="width:${Math.max(4, c30 / mx * 100)}%"></span></span><span class="dim num">${esc(c7)}</span><b class="num">${esc(c30)}</b></div>`).join('');
+      `<div class="row" title="${esc(n)}"><span class="name">${esc(n)}</span><span class="mini"><span class="${esc(cls)}" style="width:${Math.max(4, c30 / mx * 100)}%"></span></span><span class="dim num">${esc(c7)}</span><b class="num">${esc(c30)}</b></div>`).join('');
   };
   html += top('Skills más usadas', u.skills, 'fill-p') + top('Conectores más usados', u.mcp, 'fill-b');
   return html;
@@ -169,7 +169,7 @@ function render(d) {
     const [cls, ico, txt0] = STATUS[x.status] || ['dim', '○', x.status];
     const txt = x.status === 'waiting' && x.waiting_for ? `esperando ${x.waiting_for}` : txt0;
     const ag = (x.running ? `<span class="ok" title="${esc(x.running)} subagente${x.running === 1 ? '' : 's'} corriendo">▶ ${esc(x.running)}</span>` : '') + (x.waiting_shell ? ` <span class="warn" title="Agentes esperando un comando en segundo plano">◷ ${esc(x.waiting_shell)}</span>` : '') || (x.today_n ? `<span class="dim">${esc(x.today_n)} hoy</span>` : '');
-    ss += `<div class="ses"><div class="row click" data-act="session" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Ir a esta sesión: su panel en herdr o su terminal"><span class="${cls}" title="Estado: ${esc(txt)}">${ico}</span><b class="name">${esc(x.name)}${x.copies ? ` <span class="orange" title="Esta misma sesión está abierta en ${esc(x.copies + 1)} terminales">×${esc(x.copies + 1)}</span>` : ''}</b>${ag}<span class="amt r">${d.partial ? '<span class="sk inl" title="Calculando"></span>' : money(x.cost_today)}</span><span class="cp" data-act="copy" data-text="${esc(x.resume)}" title="Copiar: ${esc(x.resume)}">⧉</span></div>
+    ss += `<div class="ses"><div class="row click" data-act="session" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Ir a esta sesión: su panel en herdr o su terminal"><span class="${esc(cls)}" title="Estado: ${esc(txt)}">${ico}</span><b class="name">${esc(x.name)}${x.copies ? ` <span class="orange" title="Esta misma sesión está abierta en ${esc(x.copies + 1)} terminales">×${esc(x.copies + 1)}</span>` : ''}</b>${ag}<span class="amt r">${d.partial ? '<span class="sk inl" title="Calculando"></span>' : money(x.cost_today)}</span><span class="cp" data-act="copy" data-text="${esc(x.resume)}" title="Copiar: ${esc(x.resume)}">⧉</span></div>
       <div class="sub dim">${esc(txt)} · ${esc(x.quiet)}${x.version && x.version !== c.version ? ` · <span class="warn" title="Versión ${esc(x.version)}; la actual es ${esc(c.version)}. Ciérrala y retómala para actualizarla.">v${esc(x.version)}</span>` : ''}${x.herdr ? ` · <span class="blue" title="Corre dentro de la sesión «${esc(x.herdr)}» de herdr">herdr ${esc(x.herdr)}</span>` : ''}${x.cwd ? ` · <span class="faint">${esc(x.cwd)}</span>` : ''}</div>`;
     for (const a of x.agents) ss += `<div class="agent click" data-act="agent" data-id="${esc(a.id)}" data-name="${esc(a.type)}" title="${esc(a.desc)} · clic: ir a su sesión">${a.state === 'esperando shell' ? '<span class="warn" title="Esperando un comando suyo en segundo plano">◷</span>' : '<span class="ok">▶</span>'} <span class="type">${esc(a.type)}</span> <span class="desc">${esc(a.desc)}</span><span class="dim r">${money(a.cost)}</span></div>`;
     ss += '</div>';
@@ -181,7 +181,7 @@ function render(d) {
     let jj = '';
     for (const j of d.jobs) {
       const cls = j.state === 'trabajando' ? 'ok' : j.state === 'esperando' ? 'warn' : j.state === 'terminado' ? 'dim' : 'orange';
-      jj += `<div class="ses"><div class="row click" data-act="copy" data-text="${esc(j.attach)}" title="Copiar: ${esc(j.attach)}"><span class="${cls}">●</span><b class="name">${esc(j.name)}</b><span class="${cls}">${esc(j.state)}</span><span class="dim r">hace ${esc(j.ago)}</span><span class="cp">⧉</span></div>
+      jj += `<div class="ses"><div class="row click" data-act="copy" data-text="${esc(j.attach)}" title="Copiar: ${esc(j.attach)}"><span class="${esc(cls)}">●</span><b class="name">${esc(j.name)}</b><span class="${esc(cls)}">${esc(j.state)}</span><span class="dim r">hace ${esc(j.ago)}</span><span class="cp">⧉</span></div>
         <div class="sub"><span class="mono blue">${esc(j.attach)}</span>${j.detail ? ` <span class="faint">· ${esc(j.detail)}</span>` : ''}</div></div>`;
     }
     out.push(section('jobs', `En segundo plano (${d.jobs.length})`, jj));
@@ -211,7 +211,7 @@ function render(d) {
       hh += `<div class="ses${h.running ? '' : ' faint'}${fold ? ' folded' : ''}"><div class="row${h.running ? ' click' : ''}" data-h="${esc(h.name)}" data-st="${fold ? [...new Set(h.agents.map(a => stOf(a)[0]))].join(' ') : ''}" ${h.running ? `data-act="herdr" data-name="${esc(h.name)}" title="Entrar a esta sesión en una terminal de VS Code"` : 'title="Detenida"'}><span class="hf${h.agents.length ? '' : ' none'}" data-act="hfold" data-name="${esc(h.name)}" title="${fold ? 'Mostrar' : 'Ocultar'} sus agentes · Alt+clic: todas las sesiones">›</span><span class="${busy ? 'ok' : h.running ? '' : 'faint'}" title="${busy ? 'Algún agente trabajando' : h.running ? 'Activa, sin agentes trabajando' : 'Detenida'}">${busy ? '●' : h.running ? '○' : '·'}</span><b class="name">${esc(h.name)}</b><span class="dim r" title="${esc(ws)}">${!h.running ? 'detenida' : cnt || esc(ws)}</span><span class="cp rm" data-act="herdrRemove" data-name="${esc(h.name)}" title="${h.running ? 'Detener o eliminar esta sesión' : 'Eliminar esta sesión'}">×</span><span class="cp" data-act="copy" data-text="${esc(h.attach)}" title="Copiar: ${esc(h.attach)}">⧉</span></div>`;
       if (!fold) for (const a of h.agents) {
         const [cls, txt, on, job] = stOf(a);
-        hh += `<div class="agent click" data-st="${cls}" data-act="herdr" data-name="${esc(h.name)}" data-pane="${esc(a.pane)}" title="Ir a este agente: abre la sesión «${esc(h.name)}» en su tab y panel (${esc(a.pane)})"><span class="${cls}" title="Agente ${esc(txt)}">${on ? '▶' : '○'}</span> <span class="type">${esc(a.title)}</span> <span class="${cls}${job ? ' via' : ''}"${job ? ` title="${esc(job.tip)}"` : ''}>${esc(txt)}</span><span class="dim r" title="Panel ${esc(a.pane)} en herdr">${esc(a.agent)}</span></div>`;
+        hh += `<div class="agent click" data-st="${esc(cls)}" data-act="herdr" data-name="${esc(h.name)}" data-pane="${esc(a.pane)}" title="Ir a este agente: abre la sesión «${esc(h.name)}» en su tab y panel (${esc(a.pane)})"><span class="${esc(cls)}" title="Agente ${esc(txt)}">${on ? '▶' : '○'}</span> <span class="type">${esc(a.title)}</span> <span class="${esc(cls)}${job ? ' via' : ''}"${job ? ` title="${esc(job.tip)}"` : ''}>${esc(txt)}</span><span class="dim r" title="Panel ${esc(a.pane)} en herdr">${esc(a.agent)}</span></div>`;
       }
       hh += '</div>';
     }
@@ -272,7 +272,7 @@ function render(d) {
   let tn = d.tailnet.error ? `<p class="faint">${esc(d.tailnet.error)}</p>` : '';
   for (const x of devs) {
     const cls = x.me ? 'blue' : x.online ? 'ok' : 'faint';
-    tn += `<div class="row click ${x.online ? '' : 'faint'}" data-act="copy" data-text="${esc(x.ip)}" title="Copiar ${esc(x.ip)}"><span class="${cls}" title="${x.online ? 'En línea' : 'Desconectado'}">${x.online ? '●' : '○'}</span><span class="name">${esc(x.name)}${x.me ? ' <span class="blue" title="Este equipo">←</span>' : ''}</span><span class="dim mono">${esc(x.ip)}</span><span class="r faint">${esc(x.seen || '')}</span></div>`;
+    tn += `<div class="row click ${x.online ? '' : 'faint'}" data-act="copy" data-text="${esc(x.ip)}" title="Copiar ${esc(x.ip)}"><span class="${esc(cls)}" title="${x.online ? 'En línea' : 'Desconectado'}">${x.online ? '●' : '○'}</span><span class="name">${esc(x.name)}${x.me ? ' <span class="blue" title="Este equipo">←</span>' : ''}</span><span class="dim mono">${esc(x.ip)}</span><span class="r faint">${esc(x.seen || '')}</span></div>`;
   }
   out.push(section('tailnet', devs.length ? `Tailnet ${on}/${devs.length}` : 'Tailnet', tn));
 
