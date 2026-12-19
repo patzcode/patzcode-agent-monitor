@@ -1,0 +1,588 @@
+{
+  "name": "panel-360",
+  "displayName": "Panel 360",
+  "description": "Tus agentes de código a la vista: sesiones y subagentes de Claude Code, límites, costos y tableros kanban de Linear, ClickUp y GitHub Projects.",
+  "license": "MIT",
+  "author": {
+    "name": "PatzCode"
+  },
+  "homepage": "https://github.com/patzcode/patzcode-agent-monitor/tree/main/vscode#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/patzcode/patzcode-agent-monitor.git",
+    "directory": "vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/patzcode/patzcode-agent-monitor/issues"
+  },
+  "version": "0.56.0",
+  "publisher": "patzcode",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "panel360",
+          "title": "Panel 360",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "panel360": [
+        {
+          "type": "webview",
+          "id": "panel360.view",
+          "name": "Panel 360"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "panel360.adjuntos",
+        "title": "Abrir adjuntos",
+        "category": "Panel 360",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "panel360.goWaiting",
+        "title": "Ir al agente que te espera",
+        "category": "Panel 360",
+        "icon": "$(bell-dot)"
+      },
+      {
+        "command": "panel360.toggle",
+        "title": "Mostrar u ocultar",
+        "category": "Panel 360",
+        "icon": "$(layout-sidebar-left)"
+      },
+      {
+        "command": "panel360.openTerminal",
+        "title": "Abrir el panel completo en una pestaña",
+        "category": "Panel 360",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "panel360.openCosts",
+        "title": "Ver costos: histórico por día, mes y modelo",
+        "category": "Panel 360",
+        "icon": "$(credit-card)"
+      },
+      {
+        "command": "panel360.openUsage",
+        "title": "Ver uso: tokens por día, skills y conectores",
+        "category": "Panel 360",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "panel360.restart",
+        "title": "Reiniciar la lectura de datos",
+        "category": "Panel 360",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "panel360.toggleTerminal",
+        "title": "Mostrar u ocultar la terminal",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.linear",
+        "title": "Tablero de Linear (kanban)",
+        "category": "Panel 360",
+        "icon": "$(project)"
+      },
+      {
+        "command": "panel360.linearKey",
+        "title": "Conectar Linear (API key)",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.linearForget",
+        "title": "Desconectar Linear (borrar la API key)",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.clickup",
+        "title": "Tablero de ClickUp (kanban)",
+        "category": "Panel 360",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "panel360.clickupKey",
+        "title": "Conectar ClickUp (token personal)",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.clickupForget",
+        "title": "Desconectar ClickUp (borrar el token)",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.github",
+        "title": "Tablero de GitHub Projects (kanban)",
+        "category": "Panel 360",
+        "icon": "$(github)"
+      },
+      {
+        "command": "panel360.githubKey",
+        "title": "Conectar GitHub (token personal)",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.githubForget",
+        "title": "Desconectar GitHub (borrar el token)",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.restartSessions",
+        "title": "Reiniciar sesiones de herdr en la versión nueva",
+        "category": "Panel 360",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "panel360.herdrGo",
+        "title": "Ir a un agente de herdr…",
+        "category": "Panel 360",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "panel360.herdrNew",
+        "title": "Nueva sesión de herdr",
+        "category": "Panel 360",
+        "icon": "$(add)"
+      },
+      {
+        "command": "panel360.herdrRemove",
+        "title": "Detener o eliminar una sesión de herdr",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.checkUpdates",
+        "title": "Buscar versiones nuevas de Claude Code y herdr",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.installUpdates",
+        "title": "Instalar actualizaciones de Claude Code y herdr",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.restartCancel",
+        "title": "Reinicio pendiente: reiniciar ya o dejar de esperar",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.connectLimits",
+        "title": "Conectar los límites de Claude Code (status line)",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.setupPython",
+        "title": "Preparar Python (instalar psutil en un entorno propio)",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.openSettings",
+        "title": "Configuración",
+        "category": "Panel 360",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "panel360.welcome",
+        "title": "Bienvenida y configuración inicial",
+        "category": "Panel 360"
+      },
+      {
+        "command": "panel360.boards",
+        "title": "Tableros: Linear, ClickUp y GitHub",
+        "category": "Panel 360",
+        "icon": "$(checklist)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "panel360.boards",
+          "when": "view == panel360.view",
+          "group": "navigation@0"
+        },
+        {
+          "command": "panel360.openTerminal",
+          "when": "view == panel360.view",
+          "group": "navigation@1"
+        },
+        {
+          "command": "panel360.openSettings",
+          "when": "view == panel360.view",
+          "group": "navigation@2"
+        },
+        {
+          "command": "panel360.openUsage",
+          "when": "view == panel360.view",
+          "group": "1_ver@1"
+        },
+        {
+          "command": "panel360.openCosts",
+          "when": "view == panel360.view",
+          "group": "1_ver@2"
+        },
+        {
+          "command": "panel360.linear",
+          "when": "view == panel360.view",
+          "group": "2_tableros@1"
+        },
+        {
+          "command": "panel360.clickup",
+          "when": "view == panel360.view && panel360.clickupConnected",
+          "group": "2_tableros@2"
+        },
+        {
+          "command": "panel360.github",
+          "when": "view == panel360.view && panel360.githubConnected",
+          "group": "2_tableros@3"
+        },
+        {
+          "command": "panel360.herdrNew",
+          "when": "view == panel360.view",
+          "group": "3_herdr@1"
+        },
+        {
+          "command": "panel360.restartSessions",
+          "when": "view == panel360.view",
+          "group": "3_herdr@2"
+        },
+        {
+          "command": "panel360.checkUpdates",
+          "when": "view == panel360.view",
+          "group": "4_mant@1"
+        },
+        {
+          "command": "panel360.restart",
+          "when": "view == panel360.view",
+          "group": "4_mant@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Panel 360",
+      "properties": {
+        "panel360.refresh.visible": {
+          "type": "number",
+          "default": 3,
+          "enum": [
+            2,
+            3,
+            5,
+            10
+          ],
+          "enumItemLabels": [
+            "2 s",
+            "3 s",
+            "5 s",
+            "10 s"
+          ],
+          "description": "Cada cuántos segundos se actualizan los datos con la vista o el panel completo a la vista."
+        },
+        "panel360.refresh.hidden": {
+          "type": "number",
+          "default": 5,
+          "enum": [
+            5,
+            10,
+            30,
+            60
+          ],
+          "enumItemLabels": [
+            "5 s",
+            "10 s",
+            "30 s",
+            "60 s"
+          ],
+          "description": "Cada cuántos segundos se actualiza la barra de estado con la vista cerrada. Más alto gasta menos CPU."
+        },
+        "panel360.sidebar.hidden": {
+          "type": "array",
+          "default": [],
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "sesiones",
+              "jobs",
+              "herdr",
+              "adjuntos",
+              "linear",
+              "clickup",
+              "github",
+              "uso",
+              "sistema",
+              "tailnet",
+              "top",
+              "equipo"
+            ],
+            "enumDescriptions": [
+              "Claude Code",
+              "Sesiones",
+              "En segundo plano",
+              "herdr",
+              "Adjuntos",
+              "Linear",
+              "ClickUp",
+              "GitHub",
+              "Uso",
+              "Sistema",
+              "Tailnet",
+              "Más consumo",
+              "Equipo"
+            ]
+          },
+          "description": "Secciones ocultas en la vista lateral."
+        },
+        "panel360.alerts.limit": {
+          "type": "number",
+          "default": 0,
+          "enum": [
+            0,
+            70,
+            80,
+            90,
+            95
+          ],
+          "enumItemLabels": [
+            "Apagada",
+            "70 %",
+            "80 %",
+            "90 %",
+            "95 %"
+          ],
+          "description": "Avisa con una notificación cuando el bloque de 5 h o la semana de Claude Code pasan este porcentaje (una vez por periodo). 0: apagada."
+        },
+        "panel360.alerts.waiting": {
+          "type": "boolean",
+          "default": true,
+          "description": "Avisa cuando un agente (de herdr o una sesión de Claude Code) queda esperando una respuesta o una confirmación. Con VS Code en segundo plano también manda una notificación del sistema."
+        },
+        "panel360.alerts.system": {
+          "type": "boolean",
+          "default": true,
+          "description": "Con VS Code en segundo plano, el aviso de un agente que espera llega también como notificación del sistema (notify-send en Linux, osascript en el Mac). No en ventanas remotas, y en Linux tampoco mientras usas una ventana remota (por ejemplo desde el Mac por SSH) hace menos de 10 minutos. Cada aviso reemplaza al anterior."
+        },
+        "panel360.updates.check": {
+          "type": "number",
+          "default": 0,
+          "enum": [
+            0,
+            6,
+            24
+          ],
+          "enumItemLabels": [
+            "Apagado",
+            "Cada 6 h",
+            "Cada día"
+          ],
+          "description": "Busca versiones nuevas de Claude Code (downloads.claude.ai, la fuente de su instalador) y de herdr (GitHub). Solo consulta el número de versión, sin enviar datos tuyos. 0: apagado."
+        },
+        "panel360.adjuntos.after": {
+          "type": "string",
+          "default": "clip",
+          "enum": [
+            "clip",
+            "term",
+            "none"
+          ],
+          "enumItemLabels": [
+            "Copiar la ruta al portapapeles",
+            "Escribirla en la terminal activa",
+            "Nada"
+          ],
+          "description": "Qué hacer con la ruta de lo que pegas o arrastras en Adjuntos (vista lateral)."
+        },
+        "panel360.adjuntos.days": {
+          "type": "number",
+          "default": 7,
+          "enum": [
+            1,
+            7,
+            30
+          ],
+          "enumItemLabels": [
+            "1 día",
+            "7 días",
+            "30 días"
+          ],
+          "description": "Los adjuntos se borran solos después de estos días."
+        },
+        "panel360.herdr.showStopped": {
+          "type": "boolean",
+          "default": true,
+          "description": "Muestra las sesiones de herdr detenidas."
+        },
+        "panel360.linear.refresh": {
+          "type": "number",
+          "default": 60,
+          "enum": [
+            30,
+            60,
+            120,
+            300
+          ],
+          "enumItemLabels": [
+            "30 s",
+            "1 min",
+            "2 min",
+            "5 min"
+          ],
+          "description": "Cada cuánto se actualizan los tableros de Linear, ClickUp y GitHub mientras están a la vista."
+        },
+        "panel360.thresholds.warn": {
+          "type": "number",
+          "default": 60,
+          "enum": [
+            50,
+            60,
+            70,
+            80
+          ],
+          "description": "Desde qué porcentaje las barras se ponen amarillas."
+        },
+        "panel360.thresholds.bad": {
+          "type": "number",
+          "default": 85,
+          "enum": [
+            80,
+            85,
+            90,
+            95
+          ],
+          "description": "Desde qué porcentaje las barras se ponen rojas."
+        },
+        "panel360.python": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Ruta del intérprete de Python 3.9+ con psutil. Vacío: el entorno propio de la extensión (si lo preparaste) o python3/python/py del sistema."
+        },
+        "panel360.command": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Avanzado: otro panel.py u otro comando que entienda --serve. Vacío: el panel.py que viene con la extensión."
+        },
+        "panel360.statusBar.system": {
+          "type": "array",
+          "default": [
+            "cpu",
+            "temp",
+            "mem",
+            "net"
+          ],
+          "items": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "temp",
+              "mem",
+              "swap",
+              "disk",
+              "net"
+            ],
+            "enumDescriptions": [
+              "Uso de CPU",
+              "Temperatura del procesador",
+              "Memoria usada",
+              "Swap usada",
+              "Disco / usado",
+              "Red: bajada y subida"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "Qué datos del sistema se muestran en la barra de estado, en este orden fijo: CPU, temperatura, memoria, swap, disco, red. Vacío para ocultarlo."
+        },
+        "panel360.statusBar.terminal": {
+          "type": "boolean",
+          "default": true,
+          "description": "Muestra en la barra de estado un botón para mostrar u ocultar la terminal de VS Code."
+        },
+        "panel360.statusBar.rightSidebar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Muestra en la barra de estado un botón para mostrar u ocultar la barra lateral derecha (secundaria)."
+        },
+        "panel360.statusBar.vscodeMemory": {
+          "type": "boolean",
+          "default": true,
+          "description": "Muestra en la barra de estado el % de memoria y de swap que usa VS Code (solo Linux; en Remote-SSH, el del servidor)."
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "panel360.toggle",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p"
+      },
+      {
+        "command": "panel360.openTerminal",
+        "key": "ctrl+alt+shift+p",
+        "mac": "cmd+alt+shift+p"
+      }
+    ]
+  },
+  "icon": "media/icon.png",
+  "preview": true,
+  "pricing": "Free",
+  "keywords": [
+    "claude",
+    "claude code",
+    "agents",
+    "usage",
+    "cost",
+    "dashboard",
+    "linear",
+    "clickup",
+    "github projects",
+    "kanban",
+    "system monitor",
+    "status bar"
+  ],
+  "galleryBanner": {
+    "color": "#1b1f23",
+    "theme": "dark"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "files": [
+    "extension.js",
+    "linear.js",
+    "clickup.js",
+    "github.js",
+    "agentpick.js",
+    "filefetch.js",
+    "restart.js",
+    "updates.js",
+    "newsession.js",
+    "adjuntos.js",
+    "herdrenv.js",
+    "boardsum.js",
+    "vscodemem.js",
+    "server/panel.py",
+    "statusline.py",
+    "limits.js",
+    "media/**",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ]
+}

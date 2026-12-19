@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Las acciones van fijadas por commit; Dependabot propone las versiones nuevas.
+jobs:
+  panel:
+    name: panel (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ['3.9', '3.14']
+        include:
+          - { os: macos-latest, python: '3.13' }
+          - { os: windows-latest, python: '3.13' }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install psutil
+      - run: python -m py_compile panel.py vscode/empaquetar.py vscode/statusline.py
+      # Arranca sin Claude Code ni datos: las secciones vacías lo dicen y no falla.
+      - name: panel --serve entrega JSON
+        run: |
+          python panel.py --serve < /dev/null > salida.txt
+          python -c 'import json; d = json.loads(open("salida.txt", encoding="utf-8").readline()); assert {"claude", "sistema", "sessions"} <= d.keys()'
+      - name: panel --once con un HOME vacío
+        if: runner.os == 'Linux'
+        run: HOME="$(mktemp -d)" COLUMNS=120 LINES=40 timeout 60 python panel.py --once > /dev/null
+
+  extension:
+    name: extensión
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Sintaxis
+        run: for f in vscode/*.js vscode/media/*.js; do node --check "$f"; done
+      - name: Validar y armar el .vsix
+        run: ./vscode/publicar.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: panel-360-vsix
+          path: vscode/*.vsix
+          if-no-files-found: error
+          retention-days: 14
+
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck -S warning instalar.sh vscode/instalar.sh vscode/publicar.sh
