@@ -1,5 +1,11 @@
 # Cambios
 
+## 2026-12-19 · extensión 0.56.8 — atajo del panel lateral
+
+- `Ctrl+Shift+9` (`Cmd+Shift+9` en Mac) abre el panel lateral o lo oculta si está a la vista, y el atajo se ve en el tooltip de su ícono, como en las demás vistas.
+  Va sobre el comando propio de la vista (`workbench.view.extension.panel360`), que es el único que mira ese tooltip.
+- Los atajos de la extensión funcionan también desde una terminal con un programa que use el teclado extendido (`commandsToSkipShell`).
+
 ## 2026-12-19 · extensión 0.56.7 — la carga sigue la vista elegida
 
 - Tableros: el esqueleto de carga (al abrir y al cambiar de proyecto) tiene la forma de la vista que dejaste: Tablero, Lista o Proyectos.

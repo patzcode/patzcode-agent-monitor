@@ -148,10 +148,14 @@ En la paleta (`Ctrl+Shift+P`, o `Cmd+Shift+P` en Mac) escribe «Panel 360»:
 
 | Atajo | Mac | Acción |
 |---|---|---|
+| `Ctrl+Shift+9` | `Cmd+Shift+9` | Abrir el panel lateral; si ya está a la vista, ocultarlo |
 | `Ctrl+Alt+P` | `Cmd+Alt+P` | Mostrar u ocultar el panel lateral |
 | `Ctrl+Alt+Shift+P` | `Cmd+Alt+Shift+P` | Abrir el panel completo en una pestaña |
 
 Se cambian en *Preferences: Open Keyboard Shortcuts* buscando "Panel 360".
+
+Funcionan también con el foco en la terminal. Si ya tienes tu propia lista en `terminal.integrated.commandsToSkipShell`, agrégale
+`workbench.view.extension.panel360` y `panel360.toggle`: tu lista reemplaza la de la extensión.
 
 ## Ajustes
 

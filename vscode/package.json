@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/patzcode/patzcode-agent-monitor/issues"
   },
-  "version": "0.56.7",
+  "version": "0.56.8",
   "publisher": "patzcode",
   "engines": {
     "vscode": "^1.90.0"
@@ -526,7 +526,25 @@
         }
       }
     },
+    "configurationDefaults": {
+      "terminal.integrated.commandsToSkipShell": [
+        "workbench.view.extension.panel360",
+        "panel360.toggle",
+        "panel360.openTerminal"
+      ]
+    },
     "keybindings": [
+      {
+        "command": "workbench.view.extension.panel360",
+        "key": "ctrl+shift+9",
+        "mac": "cmd+shift+9"
+      },
+      {
+        "command": "panel360.toggle",
+        "key": "ctrl+shift+9",
+        "mac": "cmd+shift+9",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.extension.panel360'"
+      },
       {
         "command": "panel360.toggle",
         "key": "ctrl+alt+p",
