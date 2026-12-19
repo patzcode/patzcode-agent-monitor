@@ -1114,12 +1114,19 @@ function switchTo(id, name) {
   ui.openId = null; switching = true; skeleton(name);
   setTimeout(() => { if (switching) { switching = false; render(); toast('El proyecto tarda en responder; sigue cargando en segundo plano', true); } }, 20000);
 }
-// Primera carga: un esqueleto con la forma del tablero (barra, filtros y columnas con tarjetas) en vez de un texto suelto
+// El cuerpo del esqueleto, con la forma de la vista elegida: columnas, filas por grupo o tarjetas de proyecto
+function skBody() {
+  const i = (w, cls = '') => `<i${cls ? ` class="${cls}"` : ''} style="width:${w}"></i>`, W = [62, 44, 71, 53, 38, 66];
+  if (ui.mode === 'list') return `<div class="list">${[5, 4, 6].map((n, g) => `<div class="lgroup"><div class="lhead">${i('110px')}</div>${W.slice(0, n).map((w, k) =>
+    `<div class="lrow skr">${i('18px')}${i('60px')}${i(W[(k + g) % 6] + '%')}${i('90px')}${i('80px')}${i('54px')}${i('20px', 'av')}</div>`).join('')}</div>`).join('')}</div>`;
+  if (ui.mode === 'projects') return `<div class="list"><div class="pgrid">${[3, 2, 4, 2, 3, 3].map((n, k) => `<div class="pcard skp">${i(W[k] + '%', 'h')}${i('80%', 's')}${W.slice(0, n).map(w => i(w + 20 + '%', 's')).join('')}</div>`).join('')}</div></div>`;
+  const card = w => `<div class="skc">${i(w + '%')}${i(w - 25 + '%')}<i class="s"></i></div>`;
+  return `<div class="board">${[4, 3, 2, 3].map(n => `<div class="col skcol"><div class="skh"><i></i></div><div class="cards">${[88, 72, 95, 64].slice(0, n).map(card).join('')}</div></div>`).join('')}</div>`;
+}
+// Primera carga y cambio de proyecto: un esqueleto con la barra, los filtros y la vista elegida en vez de un texto suelto
 function skeleton(project) {
   const prov = { linear: 'Linear', clickup: 'ClickUp', github: 'GitHub' }[document.body.dataset.prov || 'linear'] || '';
   const name = esc(prov) + (project ? ` <span class="dim">· ${esc(project)}</span>` : '');
-  const card = w => `<div class="skc"><i style="width:${w}%"></i><i style="width:${w - 25}%"></i><i class="s"></i></div>`;
-  const cols = [[4, 'Backlog'], [3, ''], [2, ''], [3, '']].map(([n]) => `<div class="col skcol"><div class="skh"><i></i></div><div class="cards">${[88, 72, 95, 64].slice(0, n).map(card).join('')}</div></div>`).join('');
-  app.innerHTML = `<div class="skb"><div class="skbar"><b>${name}</b><span class="upd"><span class="spin"></span>Cargando…</span></div><div class="skf">${'<i></i>'.repeat(5)}</div><div class="board">${cols}</div></div>`;
+  app.innerHTML = `<div class="skb"><div class="skbar"><b>${name}</b><span class="upd"><span class="spin"></span>Cargando…</span></div><div class="skf">${'<i></i>'.repeat(ui.mode === 'projects' ? 1 : 5)}</div>${skBody()}</div>`;
 }
 if (!data && /Cargando/.test(app.textContent)) skeleton();

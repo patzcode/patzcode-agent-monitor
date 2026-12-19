@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-19 · extensión 0.56.7 — la carga sigue la vista elegida
+
+- Tableros: el esqueleto de carga (al abrir y al cambiar de proyecto) tiene la forma de la vista que dejaste: Tablero, Lista o Proyectos.
+  Antes siempre mostraba columnas.
+
 ## 2026-12-19 · extensión 0.56.6 — copiar el nombre del proyecto
 
 - Tableros: botón de copiar al lado del selector, con el nombre del proyecto, lista, carpeta o espacio abierto (Linear, ClickUp y GitHub).
