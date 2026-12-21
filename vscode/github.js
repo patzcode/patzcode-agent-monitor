@@ -7,6 +7,7 @@
 // Status. «Mis issues» son los issues y pull requests abiertos asignados a ti, en columnas Abierto y Cerrado.
 const vscode = require('vscode');
 const { fileFetch } = require('./filefetch');
+const { apiFetch } = require('./apifetch');
 const bsum = require('./boardsum');
 const crypto = require('crypto');
 
@@ -21,13 +22,12 @@ const log = msg => { if (!out) out = vscode.window.createOutputChannel('Panel 36
 async function gql(query, variables = {}) {
   const key = await ctx.secrets.get(KEY);
   if (!key) throw Object.assign(new Error('Falta el token de GitHub'), { code: 'nokey' });
-  const res = await fetch(API, {
+  const res = await apiFetch('GitHub', API, {
     method: 'POST',
     headers: { Authorization: `bearer ${key}`, 'Content-Type': 'application/json', 'User-Agent': 'panel-360' },
     body: JSON.stringify({ query, variables }),
   });
-  let body = null;
-  try { body = await res.json(); } catch (_) {}
+  const body = res.body;
   if (res.status === 401) throw Object.assign(new Error('GitHub rechazó el token'), { code: 'badkey' });
   if (res.status === 403 && /rate limit/i.test((body && body.message) || '')) throw new Error('GitHub limita las consultas por hora; reintenta más tarde');
   if (!res.ok) throw new Error(`GitHub respondió ${res.status}${body && body.message ? ': ' + body.message : ''}`);
@@ -38,6 +38,7 @@ async function gql(query, variables = {}) {
     if (/INSUFFICIENT_SCOPES|scope/i.test(m + errs.map(e => e.type).join(' '))) throw new Error(`Al token le faltan permisos (necesita repo, read:org y project): ${m}`);
     throw new Error(`GitHub: ${m}`);
   }
+  if (!body) throw new Error('GitHub envió una respuesta que no se pudo leer');
   if (errs.length) log(`avisos de GitHub: ${errs.map(e => e.message).join('; ').slice(0, 300)}`);
   return body.data;
 }
@@ -247,6 +248,33 @@ function signImages(md, html) {
   return md.replace(/https:\/\/github\.com\/user-attachments\/assets\/([0-9a-f-]{36})/g, (all, id) => signed.get(id) || all);
 }
 
+// Desarrollo de un issue: los PR que lo cierran (con sus commits), los commits que lo mencionan y los PR que solo lo citan
+const DEV_ISSUE = 'id number title url state repository { nameWithOwner }';
+const DEV_PR = `${DEV_ISSUE} isDraft`;
+const DEV_C = 'oid abbreviatedOid messageHeadline url committedDate';
+const DEV_ON_ISSUE = `closedByPullRequestsReferences(first: 10, includeClosedPrs: true) { nodes { ${DEV_PR} mergeCommit { oid } commits(last: 50) { totalCount nodes { commit { ${DEV_C} } } } } }
+      timelineItems(last: 50, itemTypes: [CROSS_REFERENCED_EVENT, REFERENCED_EVENT]) { nodes { __typename
+        ... on CrossReferencedEvent { source { __typename ... on PullRequest { ${DEV_PR} } } }
+        ... on ReferencedEvent { commit { ${DEV_C} } } } }`;
+const DEV_ON_PR = `commits(last: 50) { totalCount nodes { commit { ${DEV_C} } } } closingIssuesReferences(first: 10) { nodes { ${DEV_ISSUE} } }`;
+const PR_STATE = { MERGED: { name: 'Fusionado', type: 'completed', color: '#a371f7' }, OPEN: { name: 'Abierto', type: 'started', color: '#3fb950' }, CLOSED: { name: 'Cerrado', type: 'canceled', color: '#f85149' }, DRAFT: { name: 'Borrador', type: 'backlog', color: '#8b949e' } };
+function devOf(c, boardId = id => id) {
+  const list = x => ((x && x.nodes) || []).filter(Boolean);  // lo que el token no puede ver llega como null
+  const here = c.repository && c.repository.nameWithOwner;
+  const ref = (p, state) => ({ id: boardId(p.id), identifier: `${p.repository && p.repository.nameWithOwner !== here ? p.repository.nameWithOwner : ''}#${p.number}`, title: p.title, url: p.url, state });
+  const pr = p => ref(p, PR_STATE[p.isDraft && p.state === 'OPEN' ? 'DRAFT' : p.state] || PR_STATE.OPEN);
+  const commit = x => ({ oid: x.oid, short: x.abbreviatedOid, title: x.messageHeadline, url: x.url, date: x.committedDate });
+  const commits = x => list(x).map(n => n.commit).filter(Boolean).map(commit).reverse();  // el más nuevo primero
+  if (c.__typename === 'PullRequest') return { prs: [], mentions: [], issues: list(c.closingIssuesReferences).map(i => ref(i, i.state === 'OPEN' ? { ...OPEN } : { ...CLOSED })), commits: commits(c.commits), total: (c.commits && c.commits.totalCount) || 0, url: `${c.url}/commits` };
+  const closing = list(c.closedByPullRequestsReferences), prs = closing.map(p => ({ ...pr(p), commits: commits(p.commits), total: (p.commits && p.commits.totalCount) || 0 }));
+  const seen = new Set(closing.flatMap(p => [p.id, p.mergeCommit && p.mergeCommit.oid, ...list(p.commits).map(n => n.commit && n.commit.oid)]));
+  const once = k => !seen.has(k) && !!seen.add(k);
+  const ev = list(c.timelineItems).reverse();
+  return { prs, issues: [],
+    commits: ev.filter(e => e.commit && once(e.commit.oid)).map(e => commit(e.commit)),
+    mentions: ev.filter(e => e.source && e.source.__typename === 'PullRequest' && once(e.source.id)).map(e => pr(e.source)) };
+}
+
 async function detail(id) {
   const it0 = lastIssues.find(i => i.id === id || i.contentId === id);
   const cid = it0 ? it0.contentId : id;
@@ -254,9 +282,10 @@ async function detail(id) {
     ... on DraftIssue { id title body createdAt updatedAt creator { login } assignees(first: 10) { nodes { login name } } }
     ... on Issue { id number title url state body bodyHTML createdAt updatedAt closedAt author { login } repository { name nameWithOwner url }
       assignees(first: 10) { nodes { login name } } labels(first: 20) { nodes { name color } } milestone { id title dueOn } parent { id number title } ${ISSUE_X}
+      ${DEV_ON_ISSUE}
       subIssues(first: 50) { nodes { id number title state assignees(first: 1) { nodes { login name } } } }
       comments(last: 50) { nodes { author { login } body bodyHTML createdAt } } }
-    ... on PullRequest { id number title url state body bodyHTML createdAt updatedAt closedAt headRefName author { login } repository { name nameWithOwner url }
+    ... on PullRequest { id number title url state body bodyHTML createdAt updatedAt closedAt headRefName author { login } repository { name nameWithOwner url } ${DEV_ON_PR}
       assignees(first: 10) { nodes { login name } } labels(first: 20) { nodes { name color } } milestone { id title dueOn }
       comments(last: 50) { nodes { author { login } body bodyHTML createdAt } } } } }`, { id: cid });
   const c = d.node;
@@ -280,6 +309,7 @@ async function detail(id) {
     }) },
     comments: { nodes: ((c.comments && c.comments.nodes) || []).map(x => ({ body: signImages(x.body || '', x.bodyHTML), createdAt: x.createdAt, user: user(x.author) || { name: 'alguien' }, replies: [] })) },
     attachments: { nodes: [] },
+    dev: c.__typename === 'DraftIssue' ? null : devOf(c, x => (byContent.get(x) || { id: x }).id),
   };
 }
 

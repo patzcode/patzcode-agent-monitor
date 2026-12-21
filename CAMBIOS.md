@@ -1,5 +1,14 @@
 # Cambios
 
+## 2026-12-21 · extensión 0.56.9 — PR y commits del issue, y ↻ que avisa
+
+- GitHub: el detalle de un issue trae **Desarrollo**, con los pull requests que lo cierran (estado y últimos commits), los commits que lo
+  mencionan y los pull requests que solo lo citan. En un pull request, sus commits y los issues que cierra. Solo lectura.
+- ↻ en los tres tableros: el ícono gira mientras carga, avisa «✓ Actualizado» o el error (también en pestañas angostas) y vuelve a leer la
+  tarea abierta. Si esa lectura falla, se conserva lo que estaba a la vista.
+- Los pedidos a Linear, ClickUp y GitHub se cortan a los 20 segundos y los fallos de red salen en español (`apifetch.js`).
+- Detalle: el punto de estado de las sub-tareas se veía como una raya; ahora es un círculo.
+
 ## 2026-12-19 · extensión 0.56.8 — atajo del panel lateral
 
 - `Ctrl+Shift+9` (`Cmd+Shift+9` en Mac) abre el panel lateral o lo oculta si está a la vista, y el atajo se ve en el tooltip de su ícono, como en las demás vistas.

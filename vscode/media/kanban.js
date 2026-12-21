@@ -239,6 +239,22 @@ const ago = d => { const m = Math.round((Date.now() - Date.parse(d)) / 60000);
 
 const findIssue = ident => { if (!data) return null; for (const c of data.columns) for (const i of c.issues) if (i.identifier === ident) return i; return null; };
 
+// Desarrollo (GitHub): PR que cierran el issue con sus commits, commits sueltos y PR que solo lo mencionan
+const DEV_MAX = 5;
+function devHtml(d) {
+  if (!d) return '';
+  const commit = c => `<div class="drow cmit" data-url="${esc(c.url)}" title="Commit · clic para abrirlo en GitHub"><span class="dim mono">${esc(c.short)}</span><span class="name">${esc(c.title)}</span><span class="dim small">${esc(ago(c.date))}</span></div>`;
+  const commits = (l, total, url) => l.slice(0, DEV_MAX).map(commit).join('') + (total > DEV_MAX && url ? `<div class="drow cmit dim" data-url="${esc(url)}" title="Abrir la lista en GitHub">ver los ${esc(total)} commits ↗</div>` : '');
+  const row = (p, what) => `<div class="drow" data-open="${esc(p.id)}" title="${what} · clic para ver el detalle"><span>${dot(p.state)}</span><span class="dim mono">${esc(p.identifier)}</span><span class="name">${esc(p.title)}</span><span class="spill" style="--sc:${esc(p.state.color)}">${esc(p.state.name)}</span></div>`;
+  const sub = t => `<div class="devh">${t}</div>`;
+  const loose = d.issues.length || d.url ? commits(d.commits, d.total, d.url) : d.commits.map(commit).join('');
+  const html = d.prs.map(p => row(p, 'Pull request que cierra este issue') + commits(p.commits, p.total, `${p.url}/commits`)).join('')
+    + (d.issues.length ? sub('Issues que cierra') + d.issues.map(i => row(i, 'Issue que cierra este pull request')).join('') : '')
+    + (loose ? sub(d.url ? 'Commits' : 'Commits que lo mencionan') + loose : '')
+    + (d.mentions.length ? sub('Pull requests que lo mencionan') + d.mentions.map(p => row(p, 'Pull request que menciona este issue')).join('') : '');
+  return html && `<h3>Desarrollo</h3>${html}`;
+}
+
 const fsize = b => b < 1024 ? `${b} B` : b < 1 << 20 ? `${Math.round(b / 1024)} KB` : `${(b / (1 << 20)).toFixed(1)} MB`;
 function renderDetail(i, err) {
   detSeq = 0;
@@ -294,6 +310,7 @@ function renderDetail(i, err) {
     </div>
     <div class="desc">${i.description ? md(i.description) : '<p class="dim">Sin descripción.</p>'}</div>
     ${kids ? `<h3>Sub-tareas (${i.children.nodes.length})</h3>${kids}` : ''}
+    ${devHtml(i.dev)}
     ${files.length ? `<h3>Adjuntos (${files.length})</h3>${filesHtml}` : ''}
     ${att ? `<h3>Enlaces</h3>${att}` : ''}
     <h3>Comentarios (${i.comments.nodes.length})</h3>${comments || '<p class="dim">Sin comentarios.</p>'}
@@ -301,7 +318,7 @@ function renderDetail(i, err) {
 }
 
 function openDetail(id) {
-  ui.openId = id; detailHtml = renderDetail(null);
+  ui.openId = id; lastDetail = null; detailHtml = renderDetail(null);
   vscode.postMessage({ type: 'detail', id });
   render();
 }
@@ -681,7 +698,7 @@ function paint() {
   app.innerHTML = `<div class="top"><h1>${P.name}</h1>${picker()}${copyName()}
     <span class="seg"><span class="${ui.mode === 'board' ? 'on' : ''}" data-mode="board" title="Vista tablero">▦ Tablero</span><span class="${ui.mode === 'list' ? 'on' : ''}" data-mode="list" title="Vista lista">☰ Lista</span>${P.overview ? `<span class="${ui.mode === 'projects' ? 'on' : ''}" data-mode="projects" title="Proyectos y sus milestones">◆ Proyectos</span>` : ''}</span>
     <span class="meta" title="${ui.mode === 'projects' ? '' : `${P.many[0].toUpperCase() + P.many.slice(1)} a la vista con los filtros puestos · `}cuenta conectada · última actualización">${ui.mode === 'projects' ? '' : `<b>${total}</b> ${total === 1 ? P.one : P.many} · `}${esc(data.me.name)} · ${at}</span>
-    <button id="ref" class="icon" title="Actualizar (también se actualiza solo mientras está a la vista)">↻</button></div>
+    <button id="ref" class="icon" title="Actualizar (también se actualiza solo mientras está a la vista)"><span>↻</span></button></div>
     ${ui.mode !== 'projects' && (pr || prog.total) ? `<div class="proj">${pr && pr.path ? `<span title="Dónde está en ClickUp">${esc(pr.path)}</span>` : ''}${pr && pr.lead ? `<span title="Líder del proyecto">líder: ${esc(pr.lead.name)}</span>` : ''}${pr && pr.teams ? `<span title="Equipos del proyecto">${(pr.teams.nodes || []).map(t => esc(t.key)).join(' · ')}</span>` : ''}
       ${progressHtml(prog, pr, nf)}
       ${pr && pr.targetDate ? `<span title="Fecha meta del proyecto">meta: ${esc(pr.targetDate)}</span>` : ''}
@@ -805,6 +822,21 @@ async function copyImage(url) {
 }
 // Aviso flotante sobre todo (también sobre el visor de imágenes, que tapa la barra del tablero)
 let toastT;
+// ↻ pulsado a mano: el ícono gira hasta que llegan el tablero y la tarea abierta, y entonces se avisa cómo terminó
+let ask = null;
+function reload() {
+  ask = { board: true, detail: !!ui.openId, err: '' };
+  document.body.classList.add('asked');
+  vscode.postMessage({ type: 'refresh' });
+  if (ui.openId) vscode.postMessage({ type: 'detail', id: ui.openId });
+}
+function settle(part, err) {
+  if (!ask) return;
+  ask[part] = false; ask.err = ask.err || err || '';
+  if (ask.board || ask.detail) return;
+  const e = ask.err; ask = null; document.body.classList.remove('asked');
+  if (data) toast(e || '✓ Actualizado', !!e);
+}
 function toast(text, err) {
   let el = document.getElementById('ktoast');
   if (!el) { el = document.createElement('div'); el.id = 'ktoast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
@@ -853,6 +885,7 @@ window.addEventListener('message', e => {
     document.body.classList.remove('loading'); data = m; switching = false;
     for (const [id, column] of localMoves) moveLocal(id, column);
     render(!!app.querySelector('.card, .lrow'));
+    settle('board');
   }
   if (m.type === 'moved') {
     localMoves.delete(m.id);
@@ -863,7 +896,9 @@ window.addEventListener('message', e => {
       if (ui.openId === m.id) vscode.postMessage({ type: 'detail', id: m.id });
     }
   }
+  if (m.type === 'detail') settle('detail', m.error);
   if (m.type === 'detail' && ui.openId && (m.issue ? (m.issue.id === ui.openId || m.issue.identifier === ui.openId) : m.id === ui.openId)) {
+    if (m.error && lastDetail) return;  // falló al releer: se conserva lo que ya estaba a la vista
     if (m.issue) ui.openId = m.issue.id;  // si se abrió por identificador (MIN-168), queda con su id
     const ch = m.issue && m.issue.children && m.issue.children.nodes;
     if (ch) { if (ch.length) realKids.set(m.issue.id, { n: ch.length, d: ch.filter(isDone).length }); else realKids.delete(m.issue.id); }
@@ -874,6 +909,7 @@ window.addEventListener('message', e => {
   }
   if (m.type === 'error') {
     document.body.classList.remove('loading'); switching = false;
+    settle('board', m.msg);
     if (m.code === 'nokey' || m.code === 'badkey') setup(m);
     else if (data) { render(); app.querySelector('.meta').innerHTML = `<span class="err">${esc(m.msg)}</span>`; }
     else app.innerHTML = `<div class="box"><p class="err">${esc(m.msg)}</p><button id="ref">Reintentar</button></div>`;
@@ -891,7 +927,7 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('click', e => {
   const t = e.target;
-  if (t.closest('#ref')) return vscode.postMessage({ type: 'refresh' });
+  if (t.closest('#ref')) return reload();
   // Filtros y menú Vista
   const fc = t.closest('[data-fclear]');
   if (fc) { const k = fc.dataset.fclear; k === 'state' ? ui.hidden.clear() : ui.f[k] = []; save(); return render(); }

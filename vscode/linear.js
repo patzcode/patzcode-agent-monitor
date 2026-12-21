@@ -4,6 +4,7 @@
 // Escribe solo cuando arrastras una tarjeta a otra columna (cambia el estado del issue).
 const vscode = require('vscode');
 const { fileFetch } = require('./filefetch');
+const { apiFetch } = require('./apifetch');
 const bsum = require('./boardsum');
 const crypto = require('crypto');
 
@@ -16,13 +17,12 @@ let ctx = null, panel = null, timer = null, current = 'mine', teamStates = new M
 async function gql(query, variables = {}) {
   const key = await ctx.secrets.get(KEY);
   if (!key) throw Object.assign(new Error('Falta la API key de Linear'), { code: 'nokey' });
-  const res = await fetch(API, {
+  const res = await apiFetch('Linear', API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: key },
     body: JSON.stringify({ query, variables }),
   });
-  let body = null;
-  try { body = await res.json(); } catch (_) {}
+  const body = res.body;
   if (res.status === 401 || res.status === 403 || (body && body.errors && body.errors.some(e => /auth/i.test(e.message || '') ||
       (e.extensions && /AUTH/i.test(String(e.extensions.code || e.extensions.type || '')))))) {
     throw Object.assign(new Error('Linear rechazó la API key'), { code: 'badkey' });
@@ -31,6 +31,7 @@ async function gql(query, variables = {}) {
     const why = body && body.errors ? body.errors.map(e => (e.extensions && e.extensions.userPresentableMessage) || e.message).join(' · ') : '';
     throw new Error(`Linear respondió ${res.status}${why ? ': ' + why : ''}`);
   }
+  if (!body) throw new Error('Linear envió una respuesta que no se pudo leer');
   if (body.errors && !body.data) throw new Error(body.errors.map(e => e.message).join(' · '));
   return body.data;
 }

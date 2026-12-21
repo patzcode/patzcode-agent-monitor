@@ -85,7 +85,7 @@ Clic en una imagen la abre en un **visor** sobre la pestaña: clic en ella alter
 
 **Sub-tareas:** cada sub-tarea muestra «↳ tarea principal» y la principal su avance («☑ 2/5»). En la lista van debajo de su tarea principal y «▸ ☑ 2/5» las despliega. En el tablero, **Vista → Sub-tareas** elige: tarjetas aparte, dentro de la principal plegadas, o desplegadas.
 
-Se actualiza solo cada minuto mientras la pestaña está a la vista; ↻ actualiza al tiro. Las columnas salen de los estados de cada equipo en Linear: si agregas o renombras uno, aparece con ↻ o, solo, en menos de 5 minutos.
+Se actualiza solo cada minuto mientras la pestaña está a la vista; ↻ actualiza al tiro, también la tarea abierta, y avisa al terminar. Si el servicio no responde en 20 segundos o no hay conexión, lo dice y deja a la vista lo que había. Las columnas salen de los estados de cada equipo en Linear: si agregas o renombras uno, aparece con ↻ o, solo, en menos de 5 minutos.
 
 ### Tablero de ClickUp
 
@@ -106,7 +106,8 @@ El mismo tablero, con tus [Projects de GitHub](https://docs.github.com/issues/pl
 - el buscador lista los Projects abiertos de tu cuenta y de tus organizaciones;
 - las columnas son las opciones del campo **Status** del Project, en su orden; arrastrar una tarjeta cambia ese campo en GitHub;
 - **Mis issues y PR** muestra lo abierto asignado a ti (y lo cerrado en los últimos 30 días); ahí, mover un issue a «Cerrado» lo cierra y moverlo a «Abierto» lo reabre (los pull requests no se tocan);
-- el detalle muestra la descripción y los comentarios en markdown, con sus imágenes, y los sub-issues.
+- el detalle muestra la descripción y los comentarios en markdown, con sus imágenes, y los sub-issues;
+- **Desarrollo**, en el detalle de un issue: los pull requests que lo cierran con su estado y sus commits, los commits que lo mencionan y los pull requests que solo lo citan. En un pull request, sus commits y los issues que cierra. Clic en un pull request o issue abre su detalle; en un commit, GitHub. Aparece lo que GitHub tiene vinculado: el pull request con `Closes #12` o enlazado a mano, y los commits con `#12` en el mensaje.
 
 Necesita un token personal (classic) de GitHub con los permisos `repo`, `read:org` y `project` (Settings → Developer settings → Personal access tokens). Si tu organización usa SSO, autoriza el token para ella (**Configure SSO → Authorize**).
 
@@ -198,6 +199,7 @@ muestra un diagnóstico de Python, herdr, Tailscale, Linear, ClickUp y GitHub. T
 | Cambiar el estado al arrastrar | ✓ | ✓ | ✓ |
 | Detalle con comentarios e imágenes | ✓ | ✓ | ✓ |
 | Agrupar por milestone | ✓ | — | ✓ |
+| Pull requests y commits del issue | — | — | ✓ |
 | Vista de proyectos | ✓ | — | — |
 
 ## Cómo funciona

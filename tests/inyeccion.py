@@ -39,6 +39,9 @@ def detalle():
     d["children"] = dict(nodes=[dict(id="s1", identifier="T-1", title="sub", state=dict(name="x", type="started", color="#fff"), assignee=g.ANA)])
     d["parent"] = dict(id="p1", identifier="T-0", title="principal")
     d.update(type=dict(name="Bug", color="#f00"), risk=dict(name="High", es="alto", color="#f00"), fields=[dict(name="Frente", value="Web", color="#0f0")], milestone="Beta")
+    est = dict(name="Abierto", type="started", color="#3fb950"); pr = lambda i: dict(id=i, identifier="#4", title="un PR", url="https://ejemplo.com/pr", state=est)
+    cm = dict(oid="a1", short="a1b2c3d", title="un commit", url="https://ejemplo.com/c", date=g.iso(2))
+    d["dev"] = dict(prs=[dict(pr("p4"), commits=[cm] * 6, total=9)], commits=[cm], mentions=[pr("p5")], issues=[pr("p6")])
     c = lambda i, **k: dict(id=i, user=g.LEO, createdAt=g.iso(3), body="un **comentario** con [enlace](https://ejemplo.com)", replies=[], **k)
     d["comments"] = dict(nodes=[c("c1", replyCount=3), dict(c("c2"), replies=[dict(id="r", user=g.ANA, createdAt=g.iso(1), body="respuesta")])])
     return d

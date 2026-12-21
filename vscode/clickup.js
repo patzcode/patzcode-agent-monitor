@@ -7,6 +7,7 @@
 // propios estados. Aquí cada lista hace de «proyecto» y las tareas se convierten a la forma que espera el tablero.
 const vscode = require('vscode');
 const { fileFetch } = require('./filefetch');
+const { apiFetch } = require('./apifetch');
 const bsum = require('./boardsum');
 const crypto = require('crypto');
 
@@ -22,13 +23,12 @@ let ctx = null, panel = null, timer = null, current = 'mine', lastIssues = [];
 async function req(path, opts = {}) {
   const key = await ctx.secrets.get(KEY);
   if (!key) throw Object.assign(new Error('Falta el token de ClickUp'), { code: 'nokey' });
-  const res = await fetch(API + path, {
+  const res = await apiFetch('ClickUp', API + path, {
     method: opts.method || 'GET',
     headers: { Authorization: key, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
-  let body = null;
-  try { body = await res.json(); } catch (_) {}
+  const body = res.body;
   if (res.status === 401 || (body && /^OAUTH_0(19|2[0-9]|77)$/.test(body.ECODE || ''))) {
     throw Object.assign(new Error('ClickUp rechazó el token'), { code: 'badkey' });
   }

@@ -26,6 +26,7 @@ vscode/adjuntos.js    Adjuntos: files pasted/dropped in the sidebar (on the UI m
                       extension host and saved in the OS cache dir (~/.cache, ~/Library/Caches, %LOCALAPPDATA%)/panel360/adjuntos;
                       the remote path goes to the clipboard
 vscode/media/filter.js  search box and filter of the herdr list, shared by view.js and dash.js; hold() before each innerHTML, apply() after
+vscode/apifetch.js    apiFetch(): the only way the boards call their API; 20 s limit and network errors in Spanish
 vscode/agentpick.js   palette command «Ir a un agente de herdr…»: searchable list of agents, opens one like a click in the view
 vscode/newsession.js  «+» in the herdr list creates a session (name, folder, Claude or plain shell); «×» stops or deletes one
 vscode/herdrenv.js    desktopEnv(): environment for herdr servers started by the extension (drops SSH_*/VSCODE_*/ELECTRON_RUN_AS_NODE

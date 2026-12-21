@@ -4,9 +4,9 @@ process.env.TZ = 'America/Lima';
 const { test, describe } = require('node:test'), a = require('node:assert/strict');
 const { cargar, red, png, ctx } = require('./cargar');
 
-const cu = cargar('clickup.js', ['issue', 'columns', 'commentMd', 'status', 'day', 'image', 'move']);
-const gh = cargar('github.js', ['typeOf', 'prioOf', 'issueOf', 'shortIds', 'milestonesOf', 'columns', 'signImages', 'image', 'move', 'loadProject']);
-const li = cargar('linear.js', ['columns', 'image', 'move']);
+const cu = cargar('clickup.js', ['issue', 'columns', 'commentMd', 'status', 'day', 'image', 'move', 'req']);
+const gh = cargar('github.js', ['typeOf', 'prioOf', 'issueOf', 'shortIds', 'milestonesOf', 'columns', 'signImages', 'image', 'move', 'loadProject', 'devOf', 'gql']);
+const li = cargar('linear.js', ['columns', 'image', 'move', 'gql']);
 const bs = cargar('boardsum.js', []);
 
 describe('ClickUp', () => {
@@ -86,6 +86,44 @@ describe('GitHub', () => {
     a.equal(gh.signImages(`![x](https://github.com/user-attachments/assets/${id})`, `<img src="${u}">`), `![x](${u.replace('&amp;', '&')})`);
     a.equal(gh.signImages('sin imagen', ''), 'sin imagen');
   });
+});
+
+describe('Desarrollo de un issue de GitHub', () => {
+  const repository = { nameWithOwner: 'o/r' }, com = (oid, m = oid) => ({ commit: { oid, abbreviatedOid: oid.slice(0, 7), messageHeadline: m, url: 'cu/' + oid, committedDate: 'f' } });
+  const pr = (n, x = {}) => ({ __typename: 'PullRequest', id: 'P' + n, number: n, title: 'PR ' + n, url: 'u' + n, state: 'OPEN', isDraft: false, repository, ...x });
+  const it = (prs, ev) => ({ __typename: 'Issue', repository, closedByPullRequestsReferences: { nodes: prs }, timelineItems: { nodes: ev } });
+  test('cada PR con su estado y sus commits, el más nuevo primero', () => {
+    const d = gh.devOf(it([pr(1, { state: 'MERGED', commits: { totalCount: 2, nodes: [com('a'), com('b')] } }), pr(2, { isDraft: true }), pr(3, { state: 'CLOSED', isDraft: true, repository: { nameWithOwner: 'o/otro' } })], []), id => id === 'P1' ? 'item1' : id);
+    a.deepEqual(d.prs.map(p => [p.id, p.identifier, p.state.name, p.commits.map(c => c.oid), p.total]), [['item1', '#1', 'Fusionado', ['b', 'a'], 2], ['P2', '#2', 'Borrador', [], 0], ['P3', 'o/otro#3', 'Cerrado', [], 0]]);
+  });
+  test('no repite: lo que ya está en un PR no sale como commit suelto ni como mención', () => {
+    const cruz = p => ({ __typename: 'CrossReferencedEvent', source: p }), ref = (...x) => ({ __typename: 'ReferencedEvent', ...com(...x) });
+    const d = gh.devOf(it([pr(1, { mergeCommit: { oid: 'm' }, commits: { totalCount: 1, nodes: [com('a')] } })], [ref('a'), ref('m'), ref('s'), ref('s'), cruz(pr(1)), cruz(pr(5)), cruz(pr(5)), cruz({ __typename: 'Issue' })]));
+    a.deepEqual(d.commits.map(c => c.oid), ['s']); a.deepEqual(d.mentions.map(p => p.identifier), ['#5']);
+  });
+  test('lo que el token no puede ver (null) no rompe el detalle', () => {
+    a.deepEqual(gh.devOf(it([null], [null, { __typename: 'ReferencedEvent', commit: null }, { __typename: 'CrossReferencedEvent', source: null }])), { prs: [], issues: [], commits: [], mentions: [] });
+    a.deepEqual(gh.devOf({ __typename: 'Issue' }), { prs: [], issues: [], commits: [], mentions: [] });
+  });
+  test('un PR: sus commits y los issues que cierra', () => {
+    const d = gh.devOf(pr(1, { commits: { totalCount: 60, nodes: [com('a')] }, closingIssuesReferences: { nodes: [{ id: 'I', number: 9, title: 'T', url: 'u', state: 'CLOSED', repository }] } }));
+    a.equal(d.total, 60); a.equal(d.url, 'u1/commits'); a.deepEqual(d.issues.map(i => [i.identifier, i.state.name]), [['#9', 'Cerrado']]);
+  });
+});
+
+describe('Fallos de red en los tableros', () => {
+  const casos = [['Linear', () => li.gql('q'), li], ['ClickUp', () => cu.req('/user'), cu], ['GitHub', () => gh.gql('q'), gh]];
+  const con = (t, f) => { const antes = global.fetch; global.fetch = f; t.after(() => { global.fetch = antes; }); };
+  for (const [n, pedir, m] of casos) {
+    test(`${n}: sin red, lo dice claro`, async t => { m.__poner('ctx', ctx('k')); con(t, async () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } }); }); await a.rejects(pedir, { message: `Sin conexión con ${n} (ENOTFOUND)` }); });
+    test(`${n}: si no contesta, corta la espera`, async t => {
+      m.__poner('ctx', ctx('k')); const real = AbortSignal.timeout; let ms = 0; AbortSignal.timeout = x => { ms = x; return real.call(AbortSignal, 5); }; t.after(() => { AbortSignal.timeout = real; });
+      const vivo = setTimeout(() => {}, 1000); t.after(() => clearTimeout(vivo));
+      con(t, (u, o) => new Promise((_, no) => o.signal.addEventListener('abort', () => no(o.signal.reason))));
+      await a.rejects(pedir, { message: `${n} no respondió en 20 segundos` }); a.equal(ms, 20000);
+    });
+  }
+  for (const [n, pedir, m] of [casos[0], casos[2]]) test(`${n}: una respuesta que no es JSON`, async t => { m.__poner('ctx', ctx('k')); con(t, async () => new Response('<html>')); await a.rejects(pedir, /no se pudo leer/); });
 });
 
 describe('Cada token viaja solo a su servicio', () => {
