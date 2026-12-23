@@ -243,7 +243,12 @@ def history():
         k = day.isoformat()
         cur = {"tok": _days_tok.get(day, 0), "cost": round(sum(_days.get(day, {}).values()), 4),
                "skills": _days_skill.get(day, {}), "mcp": _days_mcp.get(day, {})}
-        if k not in days or cur["tok"] >= days[k].get("tok", 0): days[k] = cur
+        if k not in days or cur["tok"] >= days[k].get("tok", 0): days[k] = {**cur, **({"ag": days[k]["ag"]} if days.get(k, {}).get("ag") else {})}
+    for day, per in _ag_days.items():  # otros agentes: por agente vale el que tenga más tokens (lo guardado o lo leído)
+        k = day.isoformat(); e = days.setdefault(k, {"tok": 0, "cost": 0, "skills": {}, "mcp": {}}); ag = dict(e.get("ag") or {})
+        for key, (tok, cost) in per.items():
+            if tok and tok >= (ag.get(key) or [0])[0]: ag[key] = [tok, round(cost, 4) if cost is not None else None]
+        if ag: days[k] = {**e, "ag": ag}
     return days
 
 def save_history(every=300):
@@ -1471,7 +1476,8 @@ def start_sources():
 #   OpenCode  ~/.local/share/opencode/opencode.db         tokens y costo por mensaje (SQLite)
 AGENTS = [("codex", "Codex", ("codex",)), ("gemini", "Gemini CLI", ("gemini",)), ("copilot", "Copilot CLI", ("copilot",)),
           ("cursor", "Cursor CLI", ("cursor-agent",)), ("opencode", "OpenCode", ("opencode",))]
-_ag = {"t": 0, "list": [], "files": {}, "ver": {}}
+_ag = {"t": 0, "list": [], "files": {}, "ver": {}, "win": 400}  # win: días hacia atrás; 400 la primera vez, para llenar el historial
+_ag_days = {}  # día → {agente: [tokens, costo o None]}, de lo leído en esta corrida
 
 def _env_dir(var, *default): return os.environ.get(var) or os.path.join(HOME, *default)
 
@@ -1490,8 +1496,8 @@ def _jsonl(path):
                 except ValueError: pass
     except OSError: return
 
-def _recent(pattern, days=8):
-    lim = time.time() - days * 86400
+def _recent(pattern, days=None):
+    lim = time.time() - (days or _ag["win"]) * 86400
     out = []
     for f in glob.glob(pattern, recursive=True):
         try: m = os.path.getmtime(f)
@@ -1611,7 +1617,7 @@ def _opencode():
     import sqlite3
     db = os.environ.get("OPENCODE_DB") or os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share"), "opencode", "opencode.db")
     if not os.path.exists(db): return {"ev": [], "files": []}
-    since = (time.time() - 8 * 86400) * 1000
+    since = (time.time() - _ag["win"] * 86400) * 1000
     ev, files = [], []
     try:
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=1)
@@ -1656,7 +1662,7 @@ def other_agents(every=20):
     for h in _herdr["list"]:
         for a in h.get("agents", []):
             c = herd.setdefault(a.get("agent"), [0, 0]); c[0] += 1; c[1] += a.get("status") == "working"
-    out = []
+    out, per_day_ag = [], {}
     for key, name, exes in AGENTS:
         exe = next((shutil.which(e) for e in exes if shutil.which(e)), None)
         try: r = {"codex": _codex, "gemini": _gemini, "copilot": _copilot, "cursor": _cursor, "opencode": _opencode}[key]()
@@ -1683,7 +1689,14 @@ def other_agents(every=20):
         if has_cost: g["cost_7d"] = sum(per_day)
         if r.get("limits_t"): g["limits_age"] = int(now - r["limits_t"])
         out.append(g)
+        for e in ev:  # por día, para el historial y la pantalla de uso
+            dd = _day(e[0])
+            if not dd: continue
+            v = per_day_ag.setdefault(dd, {}).setdefault(key, [0, 0.0 if has_cost else None]); v[0] += e[1]
+            if has_cost: v[1] += e[3]
+    _ag_days.update(per_day_ag)  # los días fuera de la ventana de esta lectura quedan como estaban
     _ag["list"] = out
+    _ag["win"] = 8
     return out
 
 # ── Modo --serve: los mismos datos en JSON, para la extensión de VS Code ─────────────────────
@@ -1761,7 +1774,21 @@ def usage_snapshot():
             if (today - day).days < n:
                 for m, c in mm.items(): tot[m] = tot.get(m, 0) + c
         return sorted(([m, round(c, 4)] for m, c in tot.items() if c > 0), key=lambda x: -x[1])
-    return {"days": {k: v.get("tok", 0) for k, v in days.items() if k >= since and v.get("tok")},
+    # Tokens por día y por agente: Claude Code (sus transcripciones) y los demás (lo que cada uno guarda en el equipo)
+    names = {"claude": "Claude Code", **{k: n for k, n, _ in AGENTS}}
+    per = {"claude": {k: v.get("tok", 0) for k, v in days.items() if k >= since and v.get("tok")}}
+    cost_ag = {}
+    for k, v in days.items():
+        if k < since: continue
+        for key, (tok, c) in (v.get("ag") or {}).items():
+            if tok: per.setdefault(key, {})[k] = tok
+            if c is not None: cost_ag.setdefault(key, {})[k] = c
+    total = {}
+    for dd in per.values():
+        for k, t in dd.items(): total[k] = total.get(k, 0) + t
+    agents = [{"id": key, "name": names.get(key, key), "days": per[key], "cost": cost_ag.get(key)}
+              for key in ["claude"] + [k for k, _, _ in AGENTS] if per.get(key)]
+    return {"days": total, "agents": agents,
             "cost": {k: round(v.get("cost", 0), 4) for k, v in days.items() if v.get("cost")},
             "models": {"7": by_model(7), "30": by_model(30)},
             "skills": [[n, c, dict(usage_top(days, "skills", 7, 100)).get(n, 0)] for n, c in usage_top(days, "skills", 30, 8)],

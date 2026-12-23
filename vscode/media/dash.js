@@ -235,7 +235,7 @@ const flt = herdrFilter({
 
 // ── Costos: histórico día a día, por mes y por modelo ───────────────────────────────────
 function costos(d) {
-  const u = d.uso || {}, cost = u.cost || {}, tok = u.days || {};
+  const u = d.uso || {}, cost = u.cost || {}, tok = ((u.agents || []).find(a => a.id === 'claude') || {}).days || (u.agents ? {} : u.days || {});  // solo Claude Code, como el costo
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const keys = Object.keys(cost).sort();
   if (!keys.length) return card('Costos', empty('Todavía no hay historia guardada.'));
@@ -302,7 +302,7 @@ function costos(d) {
   for (const [name, c30] of mm) md += `<div class="item"><span class="nmc ell">${esc(name)}</span><span class="hbar barg"><span style="width:${Math.max(1, c30 / tmax * 100)}%"></span></span><span class="num dim w70">${money(m7.get(name) || 0)}</span><b class="num w70">${money(c30)}</b></div>`;
   const models = card('Por modelo', (md ? `<div class="item hd"><span class="nmc"></span><span class="barg"></span><span class="num w70">7 días</span><span class="num w70">30 días</span></div>` + md : empty('Sin datos.')));
 
-  const note = `<p class="fine">Costo estimado con los precios de la API de Anthropic según los tokens que registra Claude Code. No es la factura de tu plan: sirve para ver cuánto usas. Historia desde el ${first.getDate()} de ${MESES_L[first.getMonth()]} de ${first.getFullYear()}, guardada en ~/.local/share/panel/historia.json.</p>`;
+  const note = `<p class="fine">Solo Claude Code: costo estimado con los precios de la API de Anthropic según los tokens que registra. Los demás agentes están en Uso → Por agente. No es la factura de tu plan: sirve para ver cuánto usas. Historia desde el ${first.getDate()} de ${MESES_L[first.getMonth()]} de ${first.getFullYear()}, guardada en ~/.local/share/panel/historia.json.</p>`;
   return kpis + chart + `<div class="grid two">${monthly}${models}</div>` + note;
 }
 
@@ -313,7 +313,11 @@ function roundTop(x, y, w, h, r) {
 
 // ── Uso: diagrama de cuadritos y lo más usado ───────────────────────────────────────────
 function uso(d) {
-  const u = d.uso || { days: {}, skills: [], mcp: [] };
+  const u0 = d.uso || { days: {}, skills: [], mcp: [] }, ags = u0.agents || [];
+  // Filtro por agente: «Todos» suma Claude Code y los demás; uno solo muestra su propia serie
+  const agSel = ags.length > 1 && ags.some(a => a.id === ui.ag) ? ags.find(a => a.id === ui.ag) : null;
+  const u = { ...u0, days: agSel ? agSel.days : u0.days };
+  const split = k => agSel || ags.length < 2 ? '' : ags.filter(a => a.days[k]).map(a => ` · ${a.name} ${human(a.days[k])}`).join('');
   const weeks = 53, today = new Date(); today.setHours(0, 0, 0, 0);
   const start = new Date(today); start.setDate(today.getDate() - ((today.getDay() + 6) % 7) - 7 * (weeks - 1));
   const cells = [], vals = [];
@@ -331,18 +335,38 @@ function uso(d) {
     if ((w === 0 || dt.getDate() <= 7) && w - lastW >= 3) { months += `<span style="grid-column:${w + 2}">${MESES[dt.getMonth()]}</span>`; lastW = w; }
   }
   ['lun', '', 'mié', '', 'vie', '', ''].forEach((t, i) => { grid += `<span class="dl" style="grid-row:${i + 2}">${t}</span>`; });
-  for (const [dt, v, w, dd] of cells) if (v !== null) grid += `<i class="h${lvl(v)}" style="grid-column:${w + 2};grid-row:${dd + 2}" data-tip="${dt.getDate()} ${MESES[dt.getMonth()]} ${dt.getFullYear()}: ${v ? human(v) + ' tokens' : 'sin uso'}"></i>`;
+  for (const [dt, v, w, dd] of cells) if (v !== null) grid += `<i class="h${lvl(v)}" style="grid-column:${w + 2};grid-row:${dd + 2}" data-tip="${esc(`${dt.getDate()} ${MESES[dt.getMonth()]} ${dt.getFullYear()}: ${v ? human(v) + ' tokens' + split(iso(dt)) : 'sin uso'}`)}"></i>`;
   const tot = Object.values(u.days).reduce((a, b) => a + b, 0), act = Object.keys(u.days).length;
   const best = Object.entries(u.days).sort((a, b) => b[1] - a[1])[0];
-  const heat = card('Tokens por día · último año', `<div class="heatwrap"><div class="heat">${months}${grid}</div><div class="tip" hidden></div></div>
-    <div class="legend"><span class="dim">${human(tot)} tokens en ${act} días${best ? ` · récord ${human(best[1])} el ${fromIso(best[0]).getDate()} ${MESES[fromIso(best[0]).getMonth()]}` : ''}</span><span class="r">menos ${[0, 1, 2, 3, 4].map(l => `<i class="h${l}"></i>`).join('')} más</span></div>`);
+  const filt = ags.length > 1 ? `<div class="seg"><button class="${agSel ? '' : 'on'}" data-ag="">Todos</button>${ags.map(a => `<button class="${agSel === a ? 'on' : ''}" data-ag="${esc(a.id)}">${esc(a.name)}</button>`).join('')}</div>` : '';
+  const heat = card(`Tokens por día · último año${agSel ? ` · ${esc(agSel.name)}` : ''}`, `<div class="heatwrap"><div class="heat">${months}${grid}</div><div class="tip" hidden></div></div>
+    <div class="legend"><span class="dim">${human(tot)} tokens en ${act} días${best ? ` · récord ${human(best[1])} el ${fromIso(best[0]).getDate()} ${MESES[fromIso(best[0]).getMonth()]}` : ''}</span><span class="r">menos ${[0, 1, 2, 3, 4].map(l => `<i class="h${l}"></i>`).join('')} más</span></div>`, { act: filt });
   const top = (title, rows, cls) => {
     if (!rows.length) return card(title, empty('Sin usos registrados.'));
     const mx = Math.max(...rows.map(r => r[1]));
     return card(title, `<div class="item hd"><span class="nmc"></span><span class="barg"></span><span class="num w70">7 días</span><span class="num w70">30 días</span></div>` + rows.map(([n, c30, c7]) =>
       `<div class="item" title="${esc(n)}"><span class="nmc ell">${esc(n)}</span><span class="hbar barg ${esc(cls)}"><span style="width:${Math.max(2, c30 / mx * 100)}%"></span></span><span class="num dim w70">${esc(c7)}</span><b class="num w70">${esc(c30)}</b></div>`).join(''));
   };
-  return heat + `<div class="grid two">${top('Skills más usadas', u.skills, 'p')}${top('Conectores más usados', u.mcp, 'b')}</div>`;
+  return heat + porAgente(u0) + `<div class="grid two">${top('Skills más usadas', u.skills, 'p')}${top('Conectores más usados', u.mcp, 'b')}</div>`;
+}
+
+// Comparación entre agentes: tokens de 7 y 30 días, su parte del total y el costo cuando se conoce
+function porAgente(u) {
+  const ags = u.agents || [];
+  if (ags.length < 2) return '';
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const desde = n => { const x = new Date(today); x.setDate(x.getDate() - (n - 1)); return iso(x); };
+  const sum = (o, n) => Object.entries(o || {}).filter(([k]) => k >= desde(n)).reduce((a, [, v]) => a + v, 0);
+  const rows = ags.map(a => ({ a, t7: sum(a.days, 7), t30: sum(a.days, 30),
+    c30: a.id === 'claude' ? sum(u.cost, 30) : a.cost ? sum(a.cost, 30) : null })).sort((x, y) => y.t30 - x.t30);
+  const tot = rows.reduce((s, r) => s + r.t30, 0) || 1, mx = Math.max(...rows.map(r => r.t30), 1);
+  const costo = r => r.c30 == null ? '<span class="faint" title="Este agente no guarda su costo en el equipo">—</span>'
+    : r.a.id === 'claude' ? `<span title="Estimado con los precios de la API de Anthropic">≈ ${money(r.c30)}</span>` : `<span title="Costo que informa ${esc(r.a.name)}">${money(r.c30)}</span>`;
+  const body = `<table class="tbl"><thead><tr><th>Agente</th><th></th><th class="num">7 días</th><th class="num">30 días</th><th class="num" title="Parte de los tokens de los últimos 30 días">%</th><th class="num">Costo 30 d</th></tr></thead><tbody>`
+    + rows.map(r => `<tr><td>${esc(r.a.name)}</td><td class="barc"><span class="hbar"><span style="width:${r.t30 ? Math.max(1, r.t30 / mx * 100) : 0}%"></span></span></td>
+      <td class="num dim">${human(r.t7)}</td><td class="num"><b>${human(r.t30)}</b></td><td class="num dim">${Math.round(r.t30 / tot * 100)}%</td><td class="num">${costo(r)}</td></tr>`).join('')
+    + '</tbody></table><p class="fine">Tokens que cada agente guarda en este equipo. Cada uno cuenta a su manera (con o sin caché), así que la comparación es aproximada.</p>';
+  return card('Por agente', body);
 }
 
 // ── dibujo y eventos ────────────────────────────────────────────────────────────────────
@@ -392,6 +416,8 @@ app.addEventListener('click', e => {
   if (cs) { if (cs.dataset.cards === 'show') cardsUi().hidden = []; else ui.cards = { order: [], size: {}, hidden: [] }; save(); render(); return; }
   const rg = e.target.closest('[data-range]');
   if (rg) { ui.range = Number(rg.dataset.range); save(); render(); return; }
+  const ag = e.target.closest('[data-ag]');
+  if (ag) { ui.ag = ag.dataset.ag || ''; save(); render(); return; }
   const a = e.target.closest('[data-act]');
   if (!a) return;
   e.stopPropagation();

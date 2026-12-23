@@ -172,7 +172,8 @@ class OtrosAgentes(Carpeta):
         env = {"CODEX_HOME": "codex", "GEMINI_CLI_HOME": "gemini", "COPILOT_HOME": "copilot"}
         p = mock.patch.dict(os.environ, {**{k: os.path.join(self.dir, v) for k, v in env.items()}, "OPENCODE_DB": os.path.join(self.dir, "opencode.db")})
         p.start(); self.addCleanup(p.stop)
-        self.parche(HOME=self.dir, _ag={"t": 0, "list": [], "files": {}, "ver": {}}, _herdr={"t": 0, "list": []})
+        self.parche(HOME=self.dir, _ag={"t": 0, "list": [], "files": {}, "ver": {}, "win": 400}, _ag_days={}, _herdr={"t": 0, "list": []},
+                    HISTORY=os.path.join(self.dir, "historia.json"), _hist=None, _hist_saved=time.time(), _days_tok={}, _days={}, _days_skill={}, _days_mcp={})
         w = mock.patch.object(panel.shutil, "which", lambda *a, **k: None); w.start(); self.addCleanup(w.stop)
 
     def agente(self, k): return next((a for a in panel.other_agents(every=0) if a["id"] == k), None)
@@ -215,6 +216,22 @@ class OtrosAgentes(Carpeta):
         con.commit(); con.close()
         a = self.agente("opencode")
         self.assertEqual((a["today"]["tokens"], a["today"]["responses"]), (272, 2)); self.assertAlmostEqual(a["today"]["cost"], 0.75); self.assertAlmostEqual(a["cost_7d"], 0.75)
+
+    def test_el_uso_suma_los_otros_agentes_por_dia_y_lo_guarda(self):
+        antes = HOY - timedelta(days=40)
+        tc = lambda t, n: {"type": "event_msg", "timestamp": iso(t), "payload": {"type": "token_count", "info": {"total_token_usage": {"total_tokens": n}, "last_token_usage": {"total_tokens": n, "output_tokens": 1}}}}
+        f = self.lineas(self.ruta("codex", "sessions", "2025", "01", "01", "rollout-v.jsonl"), [tc(antes, 400)])
+        os.utime(f, (antes.timestamp(), antes.timestamp()))  # 40 días: solo entra en la primera lectura, la amplia
+        self.lineas(self.ruta("codex", "sessions", "2026", "01", "02", "rollout-h.jsonl"), [tc(HOY, 100)])
+        self.parche(_days_tok={HOY.date(): 1000})
+        panel.other_agents(every=0); self.assertEqual(panel._ag["win"], 8)
+        panel.other_agents(every=0)  # la segunda lectura ya no ve el archivo viejo, pero el día se conserva
+        u = panel.usage_snapshot(); ag = {a["id"]: a for a in u["agents"]}
+        self.assertEqual(list(ag), ["claude", "codex"])
+        self.assertEqual(u["days"][HOY.date().isoformat()], 1100); self.assertEqual(u["days"][antes.date().isoformat()], 400)
+        self.assertEqual(ag["codex"]["days"], {antes.date().isoformat(): 400, HOY.date().isoformat(): 100}); self.assertIsNone(ag["codex"]["cost"])
+        panel.save_history(every=0)
+        with open(panel.HISTORY, encoding="utf-8") as h: self.assertEqual(json.load(h)[antes.date().isoformat()]["ag"]["codex"], [400, None])
 
     def test_un_agente_visto_en_herdr_aparece_sin_registros(self):
         self.parche(_herdr={"t": 0, "list": [{"agents": [{"agent": "codex", "status": "working"}, {"agent": "codex", "status": "idle"}]}]})

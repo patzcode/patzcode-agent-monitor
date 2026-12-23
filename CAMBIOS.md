@@ -1,5 +1,15 @@
 # Cambios
 
+## 2026-12-23 · extensión 0.58.0 — uso de todos los agentes
+
+- Uso: los cuadritos de tokens por día suman Claude Code y los demás agentes (Codex, Gemini CLI, Copilot CLI, OpenCode). Botones para
+  ver uno solo, y al pasar el mouse por un día se ve cuánto aportó cada uno.
+- Nueva tarjeta **Por agente**: tokens de 7 y 30 días, la parte de cada agente y el costo de 30 días cuando se conoce (Claude Code
+  estimado, OpenCode el que informa).
+- `panel.py` guarda el uso diario de los otros agentes en `historia.json` (campo `ag`), así no se pierde cuando cada agente borra sus
+  registros. La primera lectura mira 400 días atrás para llenarlo; después, 8.
+- Costos sigue siendo solo de Claude Code, y ahora lo dice.
+
 ## 2026-12-23 · extensión 0.57.0 — transparencia para el Marketplace
 
 - «Conectar límites» ya no guarda tu status line anterior codificada en base64 dentro de `~/.claude/settings.json`: queda en texto plano en

@@ -52,7 +52,7 @@ docs/capturas/        generar.py renders the README screenshots from the real vs
 | Sessions | `~/.claude/sessions/*.json` (pid, status: busy / shell / waiting / idle, version) |
 | Subagents | `~/.claude/projects/*/<session>/subagents/*.meta.json` + their `.jsonl` |
 | Tokens and cost | transcripts `~/.claude/projects/**/*.jsonl`, read incrementally; prices in `PRICES` |
-| Usage history | `~/.local/share/panel/historia.json` (Claude Code deletes transcripts after 30 days) |
+| Usage history | `~/.local/share/panel/historia.json` (Claude Code deletes transcripts after 30 days). Per day `ag: {agent: [tokens, cost|null]}` for the other agents; the first read looks back 400 days to fill it, later reads 8 |
 | 5 h / weekly limits | `~/.cache/claude-status.d/*.json` (written by the user's status line; `vscode/limits.js` can install `vscode/statusline.py` as `~/.claude/panel360-statusline.py` and wrap the existing status line, only after a modal, with a `settings.json.panel360-antes` backup) |
 | Other coding agents | `other_agents()` in panel.py: Codex `~/.codex/sessions` (tokens + rate_limits), Gemini `~/.gemini/tmp/*/chats`, Copilot `~/.copilot/session-state/*/events.jsonl`, Cursor `~/.cursor/chats/*/*/store.db` (sessions only), OpenCode `opencode.db` (read-only) |
 | Background sessions | `claude agents --json --all` (every 10 s) |

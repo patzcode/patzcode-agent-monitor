@@ -32,7 +32,7 @@ Todo lo que hace la extensión, en detalle. Para empezar, basta el [README](READ
 - **Linear · en curso:** tus issues en curso, cuántos tienes por hacer y el enlace al tablero.
 - **ClickUp · en curso:** lo mismo con tus tareas de ClickUp (aparece al conectar ClickUp).
 - **GitHub · en curso:** lo mismo con el Project de GitHub elegido en su tablero (aparece al conectar GitHub).
-- **Uso:** tokens por día en cuadritos tipo GitHub, y las skills y conectores más usados.
+- **Uso:** tokens por día en cuadritos tipo GitHub, de Claude Code y los demás agentes juntos, y las skills y conectores más usados.
 - **Sistema, Tailnet, Más consumo y Equipo.** Clic en un dispositivo de la tailnet copia su IP.
 
 Botones arriba de la vista: tablero de Linear, uso, panel completo y reiniciar.
@@ -50,7 +50,10 @@ encabezado fijo: nombre del equipo y versión de Claude Code, tres pestañas, un
   gráfico de costo por día (30 días, 90 días, 1 año o todo, con el valor al pasar el mouse); una tabla por mes
   (costo, tokens, días con uso, promedio) y el costo por modelo en 7 y 30 días. Es el costo estimado con los
   precios de la API según los tokens: no es la factura del plan.
-- **Uso:** los cuadritos del último año y las skills y conectores más usados.
+- **Uso:** los cuadritos del último año, de todos los agentes o de uno solo (botones arriba a la derecha); al pasar el mouse por un día
+  se ve cuánto aportó cada agente. **Por agente** compara tokens de 7 y 30 días, la parte de cada uno y el costo de 30 días cuando se
+  conoce (Claude Code estimado, OpenCode el que informa; los demás no lo guardan). Debajo, las skills y conectores más usados.
+  Costos sigue siendo solo de Claude Code.
 
 ### Barra de estado
 

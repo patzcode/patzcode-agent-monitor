@@ -30,6 +30,14 @@ def uso():
     return dict(sorted(days.items())), dict(sorted(cost.items()))
 
 DAYS, COST = uso()
+# Otros agentes (inventados): Codex casi a diario las últimas semanas, OpenCode con su costo, Gemini de vez en cuando
+def otro(cada, escala, dias):
+    return {dia(-n): int(v * escala) for n in range(dias) if n % cada == 0 for v in [DAYS.get(dia(-n), 0)] if v}
+CODEX, GEMINI, OPENCODE = otro(1, .35, 45), otro(4, .12, 120), otro(2, .08, 60)
+AGENTES = [dict(id="claude", name="Claude Code", days=DAYS, cost=None), dict(id="codex", name="Codex", days=CODEX, cost=None),
+           dict(id="gemini", name="Gemini CLI", days=GEMINI, cost=None),
+           dict(id="opencode", name="OpenCode", days=OPENCODE, cost={k: round(v / 2_400_000, 2) for k, v in OPENCODE.items()})]
+TOTAL = {k: sum(a["days"].get(k, 0) for a in AGENTES) for k in DAYS}
 suma = lambda n: sum(COST.get(dia(-i), 0) for i in range(n))
 
 def ses(i, name, status, quiet, cost, cwd, herdr, agents=(), waiting=None):
@@ -64,7 +72,7 @@ DATA = dict(
     sistema=dict(cpu=34.0, temp=58.0, mem=47.0, mem_total="32.0 GB", swap=4.0, swap_used="0.3 GB", disk=41.0, disk_free="512 GB", net=["1.2 MB", "240 KB"], bat=None),
     tailnet=dict(error="", devices=[]), top=[dict(name="node", cpu=18.2, mem="1.1 GB"), dict(name="postgres", cpu=6.4, mem="640 MB"), dict(name="claude", cpu=5.1, mem="410 MB")],
     sessions=SES, jobs=[], agents=[], herdr_version="0.9.5",
-    uso=dict(days=DAYS, cost=COST, models={"7": [["opus-5-5", suma(7) * .78], ["sonnet-5-5", suma(7) * .19], ["haiku-5-5", suma(7) * .03]],
+    uso=dict(days=TOTAL, agents=AGENTES, cost=COST, models={"7": [["opus-5-5", suma(7) * .78], ["sonnet-5-5", suma(7) * .19], ["haiku-5-5", suma(7) * .03]],
                                         "30": [["opus-5-5", suma(30) * .74], ["sonnet-5-5", suma(30) * .22], ["haiku-5-5", suma(30) * .04]]},
              skills=[["code-review", 42, 3], ["tests", 31, 2], ["deploy", 12, 1], ["docs", 9, 0]], mcp=[["linear", 318, 12], ["github", 204, 9], ["postgres", 88, 2]]),
     herdr=[hs("tienda", "tienda", [("API de pagos", "working", "/home/dev/tienda/api", 1), ("Checkout web", "working", "/home/dev/tienda/web", 2)]),
