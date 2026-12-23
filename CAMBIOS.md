@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-23 · extensión 0.58.4 — filtro de herdr con «Aplicar»
+
+- Lo que se marca en el filtro queda en borrador y la lista no se mueve hasta pulsar **Aplicar** (o Enter). Cancelar, Esc o
+  un clic fuera lo descartan.
+
 ## 2026-12-23 · extensión 0.58.3 — filtro de herdr para muchas sesiones
 
 - Las sesiones del filtro pasan de etiquetas a una lista con casillas y el número de agentes de cada una, con scroll,

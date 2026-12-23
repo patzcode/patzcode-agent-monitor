@@ -10,13 +10,13 @@
 function herdrFilter({ place, units, counter, saved, save, redraw }) {
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const STATES = [['', 'Todos'], ['ok', 'Trabajando'], ['warn', 'Esperando']];
-  let q = '', words = [], names = [], cnt = {}, mq = '', first = null, empty = false, focus = null, composing = false;
+  let draft = null, q = '', words = [], names = [], cnt = {}, mq = '', first = null, empty = false, focus = null, composing = false;
 
   const LUPA = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
   const bar = document.createElement('div');
   const EMBUDO = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 4h12M4.5 8h7M6.5 12h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
   bar.className = 'fbar'; bar.hidden = true;
-  bar.innerHTML = `<div class="fline"><label class="fq"><input type="text" spellcheck="false" autocomplete="off" placeholder="Buscar agente o sesión" aria-label="Buscar agente o sesión de herdr" title="Enter abre el primer resultado · Esc limpia y cierra"><button class="fx" hidden title="Limpiar (Esc)" aria-label="Limpiar">×</button></label></div><div class="fmenu" hidden><div class="fseg" role="group" aria-label="Estado"></div><div class="fmh"><span class="fmt">Sesiones</span><span class="fmn dim"></span><span class="fsel"><a class="link" data-sel="all">Todas</a> · <a class="link" data-sel="none">Ninguna</a></span></div><label class="fq fmq"><input type="text" spellcheck="false" autocomplete="off" placeholder="Buscar sesión" aria-label="Buscar sesión en el filtro"></label><div class="fcs" role="group" aria-label="Sesiones"></div></div><div class="fnote dim" hidden></div>`;
+  bar.innerHTML = `<div class="fline"><label class="fq"><input type="text" spellcheck="false" autocomplete="off" placeholder="Buscar agente o sesión" aria-label="Buscar agente o sesión de herdr" title="Enter abre el primer resultado · Esc limpia y cierra"><button class="fx" hidden title="Limpiar (Esc)" aria-label="Limpiar">×</button></label></div><div class="fmenu" hidden><div class="fseg" role="group" aria-label="Estado"></div><div class="fmh"><span class="fmt">Sesiones</span><span class="fmn dim"></span><span class="fsel"><a class="link" data-sel="all">Todas</a> · <a class="link" data-sel="none">Ninguna</a></span></div><label class="fq fmq"><input type="text" spellcheck="false" autocomplete="off" placeholder="Buscar sesión" aria-label="Buscar sesión en el filtro"></label><div class="fcs" role="group" aria-label="Sesiones"></div><div class="fmf"><button class="fbt" data-ap="0" title="Cerrar sin cambiar el filtro (Esc)">Cancelar</button><button class="fbt fpri" data-ap="1" title="Aplicar el filtro a la lista (Enter)">Aplicar</button></div></div><div class="fnote dim" hidden></div>`;
   const $ = s => bar.querySelector(s), input = $('input'), menu = $('.fmenu'), line = $('.fline'), note = $('.fnote');
   const mseg = $('.fseg'), mlist = $('.fcs'), mfind = $('.fmq'), mqi = $('.fmq input'), mnum = $('.fmn');
   line.hidden = true;
@@ -30,13 +30,15 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
   // cuando son más de 6 y «Todas · Ninguna» para no marcar de a una
   function drawMenu() {
     if (menu.hidden) return;
-    const st = saved().st || '', hh = hiddenH(), a = menu.contains(document.activeElement) ? document.activeElement.dataset : null;
+    const { st, hh } = draft, a = menu.contains(document.activeElement) ? document.activeElement.dataset : null;
     mfind.hidden = names.length <= 6; if (mfind.hidden && mq) { mq = ''; mqi.value = ''; }
     const w = norm(mq).split(/\s+/).filter(Boolean), vis = names.filter(n => w.every(x => norm(n).includes(x)));
     mnum.textContent = `${names.length - hh.length} de ${names.length}`;
     let changed = put(mseg, STATES.map(([v, l]) => `<button data-f="st" data-v="${v}" aria-pressed="${st === v}">${l}</button>`).join(''));
     changed = put(mlist, vis.map(n => `<label class="fc"><input type="checkbox" data-f="hh" data-v="${esc(n)}"${hh.includes(n) ? '' : ' checked'}><span class="fcn" title="${esc(n)}">${esc(n)}</span><span class="dim">${cnt[n] || 0}</span></label>`).join('')
       || `<div class="dim fce">Ninguna sesión con «${esc(mq)}».</div>`) || changed;
+    const same = st === (saved().st || '') && hh.length === hiddenH().length && hh.every(n => hiddenH().includes(n));
+    $('[data-ap="1"]').disabled = same;
     if (changed && a && a.f) { const el = [...menu.querySelectorAll('[data-f]')].find(x => x.dataset.f === a.f && x.dataset.v === a.v); if (el) el.focus({ preventScroll: true }); }
   }
   mqi.addEventListener('input', () => { mq = mqi.value; drawMenu(); });
@@ -56,17 +58,21 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
     if (e.target.closest('.fx')) { clear(); input.focus(); return; }
     if (e.target.closest('[data-none]')) { const s = saved(); delete s.st; delete s.hh; save(); redraw(); return; }
     const sel = e.target.closest('[data-sel]');
-    if (sel) { set('hh', sel.dataset.sel === 'all' ? [] : names.slice()); return; }
-    const b = e.target.closest('button[data-f="st"]'); if (b) set('st', b.dataset.v);
+    if (sel) { draft.hh = sel.dataset.sel === 'all' ? [] : names.slice(); drawMenu(); return; }
+    const b = e.target.closest('button[data-f="st"]'); if (b) { draft.st = b.dataset.v; drawMenu(); return; }
+    const ap = e.target.closest('[data-ap]'); if (ap) { if (ap.dataset.ap === '1') commit(); else menuToggle(false); }
   });
   document.addEventListener('click', e => {  // desplegable: un clic fuera lo cierra (el embudo ya lo hace solo)
     if (!menu.hidden && !bar.contains(e.target) && !e.target.closest('[data-act="herdrFilter"]')) menuToggle(false);
   });
-  menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); menuToggle(false); } });
+  menu.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); menuToggle(false); }
+    if (e.key === 'Enter' && !e.target.closest('button, a')) { e.preventDefault(); commit(); }
+  });
   bar.addEventListener('change', e => {
     const c = e.target; if (c.type !== 'checkbox') return;
-    const hh = hiddenH().filter(n => n !== c.dataset.v);
-    set('hh', c.checked ? hh : [...hh, c.dataset.v]);
+    const hh = draft.hh.filter(n => n !== c.dataset.v);
+    draft.hh = c.checked ? hh : [...hh, c.dataset.v]; drawMenu();  // borrador: la lista no cambia hasta «Aplicar»
   });
 
   function filtro() {
@@ -86,7 +92,15 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
     show(); search();
     if (on) input.focus({ preventScroll: true });
   }
+  // Lo que se marca en el desplegable queda en borrador (draft) y la lista no se mueve hasta «Aplicar»; cerrar lo descarta
+  function commit() {
+    const s = saved();
+    if (draft.st) s.st = draft.st; else delete s.st;
+    if (draft.hh.length) s.hh = draft.hh; else delete s.hh;
+    save(); menuToggle(false);
+  }
   function menuToggle(on = menu.hidden) {
+    if (on) draft = { st: saved().st || '', hh: hiddenH() };
     menu.hidden = !on; show(); drawMenu(); redraw();
     if (on) { const b = menu.querySelector('[aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }
   }

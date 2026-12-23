@@ -1,6 +1,6 @@
 # Cambios
 
-## 0.58.3
+## 0.58.4
 
 Primera versión pública en el Marketplace.
 
