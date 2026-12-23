@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-23 · extensión 0.58.2 — filtro de herdr como desplegable
+
+- El filtro de herdr se abre como un menú desplegable bajo el embudo, encima de la lista (no la empuja). Se cierra con un clic
+  fuera o con Esc.
+
 ## 2026-12-23 · extensión 0.58.1 — filtro de herdr a la vista
 
 - herdr: el botón de filtro sale de la barra de búsqueda y queda en el título, al lado de la lupa. Cada uno se abre por su

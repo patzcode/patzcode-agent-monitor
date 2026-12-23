@@ -1,6 +1,6 @@
 // Buscador y filtro de la lista de herdr: el mismo código para la vista lateral y la tarjeta del Resumen.
-// En reposo hay dos botones en el título (button()): la lupa abre la línea de búsqueda (toggle()) y el embudo, el menú
-// de estados y sesiones (menuToggle()). Cada uno se abre solo; la barra se ve mientras alguno esté abierto.
+// En reposo hay dos botones en el título (button()): la lupa abre la línea de búsqueda (toggle()) y el embudo, un desplegable
+// de estados y sesiones (menuToggle()) que flota sobre la lista. Cada uno se abre solo; la barra se ve mientras alguno esté abierto.
 // La lista se redibuja con cada lectura (cada 3 s) y la barra no: hold() la saca antes del innerHTML y apply() la vuelve
 // a poner con su foco y su cursor, y oculta las filas que no tocan antes de que se pinten.
 //
@@ -48,6 +48,9 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
     if (e.target.closest('.fx')) { clear(); input.focus(); return; }
     if (e.target.closest('[data-none]')) { const s = saved(); delete s.st; delete s.hh; save(); redraw(); return; }
     const b = e.target.closest('button[data-f="st"]'); if (b) set('st', b.dataset.v);
+  });
+  document.addEventListener('click', e => {  // desplegable: un clic fuera lo cierra (el embudo ya lo hace solo)
+    if (!menu.hidden && !bar.contains(e.target) && !e.target.closest('[data-act="herdrFilter"]')) menuToggle(false);
   });
   menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); menuToggle(false); } });
   bar.addEventListener('change', e => {

@@ -12,8 +12,10 @@
 .fbtn[aria-expanded="true"] { color: var(--vscode-foreground); }
 .fbtn.on, .fbtn.on:hover { color: var(--brand); }
 .fbar :is(button, a, input[type=checkbox]):focus-visible { outline: 1px solid var(--vscode-focusBorder, var(--brand)); outline-offset: 1px; }
-.fmenu { position: relative; }
-.fline + .fmenu:not([hidden]), .fline:not([hidden]) ~ .fmenu { margin-top: 6px; }
+.fbar { position: relative; }
+.fbar:has(.fline[hidden]):has(.fnote[hidden]) { padding: 0; }
+.fmenu { position: absolute; right: 0; z-index: 30; width: min(240px, 100%); box-sizing: border-box; margin-top: 3px; padding: 6px; border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border, rgba(128,128,128,.35))); border-radius: 4px; background: var(--vscode-menu-background, var(--vscode-editorWidget-background, #252526)); box-shadow: 0 4px 12px var(--vscode-widget-shadow, rgba(0,0,0,.35)); }
+.fmenu .fcs { max-height: 180px; overflow-y: auto; }
 .fseg { display: flex; border: 1px solid rgba(128,128,128,.3); border-radius: 4px; overflow: hidden; }
 .fbar .fseg button { flex: 1 1 0; padding: 1px 4px; font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fseg button + button { border-left: 1px solid rgba(128,128,128,.3); }
 .fbar .fseg button[aria-pressed="true"] { background: rgba(128,128,128,.22); color: var(--vscode-foreground); }
