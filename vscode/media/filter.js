@@ -10,14 +10,15 @@
 function herdrFilter({ place, units, counter, saved, save, redraw }) {
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const STATES = [['', 'Todos'], ['ok', 'Trabajando'], ['warn', 'Esperando']];
-  let q = '', words = [], names = [], first = null, empty = false, focus = null, composing = false;
+  let q = '', words = [], names = [], cnt = {}, mq = '', first = null, empty = false, focus = null, composing = false;
 
   const LUPA = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
   const bar = document.createElement('div');
   const EMBUDO = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 4h12M4.5 8h7M6.5 12h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
   bar.className = 'fbar'; bar.hidden = true;
-  bar.innerHTML = `<div class="fline"><label class="fq"><input type="text" spellcheck="false" autocomplete="off" placeholder="Buscar agente o sesión" aria-label="Buscar agente o sesión de herdr" title="Enter abre el primer resultado · Esc limpia y cierra"><button class="fx" hidden title="Limpiar (Esc)" aria-label="Limpiar">×</button></label></div><div class="fmenu" hidden></div><div class="fnote dim" hidden></div>`;
+  bar.innerHTML = `<div class="fline"><label class="fq"><input type="text" spellcheck="false" autocomplete="off" placeholder="Buscar agente o sesión" aria-label="Buscar agente o sesión de herdr" title="Enter abre el primer resultado · Esc limpia y cierra"><button class="fx" hidden title="Limpiar (Esc)" aria-label="Limpiar">×</button></label></div><div class="fmenu" hidden><div class="fseg" role="group" aria-label="Estado"></div><div class="fmh"><span class="fmt">Sesiones</span><span class="fmn dim"></span><span class="fsel"><a class="link" data-sel="all">Todas</a> · <a class="link" data-sel="none">Ninguna</a></span></div><label class="fq fmq"><input type="text" spellcheck="false" autocomplete="off" placeholder="Buscar sesión" aria-label="Buscar sesión en el filtro"></label><div class="fcs" role="group" aria-label="Sesiones"></div></div><div class="fnote dim" hidden></div>`;
   const $ = s => bar.querySelector(s), input = $('input'), menu = $('.fmenu'), line = $('.fline'), note = $('.fnote');
+  const mseg = $('.fseg'), mlist = $('.fcs'), mfind = $('.fmq'), mqi = $('.fmq input'), mnum = $('.fmn');
   line.hidden = true;
   const show = () => { bar.hidden = line.hidden && menu.hidden && !empty; };  // con todo cerrado, solo si la lista quedó vacía
 
@@ -25,13 +26,20 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
   const set = (k, v) => { const s = saved(); if (v && v.length) s[k] = v; else delete s[k]; save(); redraw(); };
   const put = (el, html) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; return true; } return false; };
 
+  // Desplegable: estado arriba; abajo, las sesiones en una lista con casillas que crece con scroll, con su propio buscador
+  // cuando son más de 6 y «Todas · Ninguna» para no marcar de a una
   function drawMenu() {
     if (menu.hidden) return;
     const st = saved().st || '', hh = hiddenH(), a = menu.contains(document.activeElement) ? document.activeElement.dataset : null;
-    const changed = put(menu, `<div class="fseg" role="group" aria-label="Estado">${STATES.map(([v, l]) => `<button data-f="st" data-v="${v}" aria-pressed="${st === v}">${l}</button>`).join('')}</div>`
-      + `<div class="fcs" role="group" aria-label="Sesiones">${names.map(n => `<label class="fc" title="${hh.includes(n) ? 'Mostrar' : 'Ocultar'} ${esc(n)}"><input type="checkbox" data-f="hh" data-v="${esc(n)}"${hh.includes(n) ? '' : ' checked'}><span>${esc(n)}</span></label>`).join('')}</div>`);
-    if (changed && a) { const el = [...menu.querySelectorAll('[data-f]')].find(x => x.dataset.f === a.f && x.dataset.v === a.v); if (el) el.focus({ preventScroll: true }); }
+    mfind.hidden = names.length <= 6; if (mfind.hidden && mq) { mq = ''; mqi.value = ''; }
+    const w = norm(mq).split(/\s+/).filter(Boolean), vis = names.filter(n => w.every(x => norm(n).includes(x)));
+    mnum.textContent = `${names.length - hh.length} de ${names.length}`;
+    let changed = put(mseg, STATES.map(([v, l]) => `<button data-f="st" data-v="${v}" aria-pressed="${st === v}">${l}</button>`).join(''));
+    changed = put(mlist, vis.map(n => `<label class="fc"><input type="checkbox" data-f="hh" data-v="${esc(n)}"${hh.includes(n) ? '' : ' checked'}><span class="fcn" title="${esc(n)}">${esc(n)}</span><span class="dim">${cnt[n] || 0}</span></label>`).join('')
+      || `<div class="dim fce">Ninguna sesión con «${esc(mq)}».</div>`) || changed;
+    if (changed && a && a.f) { const el = [...menu.querySelectorAll('[data-f]')].find(x => x.dataset.f === a.f && x.dataset.v === a.v); if (el) el.focus({ preventScroll: true }); }
   }
+  mqi.addEventListener('input', () => { mq = mqi.value; drawMenu(); });
 
   function search() { const v = input.value; q = v.trim(); words = norm(q).split(/\s+/).filter(Boolean); $('.fx').hidden = !v; redraw(); }
   const clear = () => { input.value = ''; search(); };
@@ -47,6 +55,8 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
     e.stopPropagation();  // la barra está dentro de la lista, que tiene sus propios clics
     if (e.target.closest('.fx')) { clear(); input.focus(); return; }
     if (e.target.closest('[data-none]')) { const s = saved(); delete s.st; delete s.hh; save(); redraw(); return; }
+    const sel = e.target.closest('[data-sel]');
+    if (sel) { set('hh', sel.dataset.sel === 'all' ? [] : names.slice()); return; }
     const b = e.target.closest('button[data-f="st"]'); if (b) set('st', b.dataset.v);
   });
   document.addEventListener('click', e => {  // desplegable: un clic fuera lo cierra (el embudo ya lo hace solo)
@@ -65,7 +75,7 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
   }
   // La lupa y el embudo del título; el embudo en azul si hay un filtro puesto, para que se note con el menú cerrado
   function button(d) {
-    if (d) names = (d.herdr || []).filter(h => h.running).map(h => h.name);
+    if (d) { const on = (d.herdr || []).filter(h => h.running); names = on.map(h => h.name); cnt = Object.fromEntries(on.map(h => [h.name, (h.agents || []).length])); }
     const f = filtro();
     return names.length ? `<button class="addbtn fbtn" data-act="herdrFind" aria-expanded="${!line.hidden}" title="Buscar agente o sesión" aria-label="Buscar agente o sesión">${LUPA}</button>`
       + `<button class="addbtn fbtn${f ? ' on' : ''}" data-act="herdrFilter" aria-expanded="${!menu.hidden}" title="Filtrar por estado o sesión${f ? ` · filtro: ${f}` : ''}" aria-label="Filtrar agentes">${EMBUDO}</button>` : '';
@@ -83,14 +93,14 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
 
   function hold() {
     const a = document.activeElement;
-    focus = a && bar.contains(a) ? { a, s: a === input ? [input.selectionStart, input.selectionEnd] : null } : null;
+    focus = a && bar.contains(a) ? { a, s: a.type === 'text' ? [a.selectionStart, a.selectionEnd] : null } : null;
     bar.remove();
   }
   function apply(d) {
-    names = ((d && d.herdr) || []).filter(h => h.running).map(h => h.name);
+    { const on = ((d && d.herdr) || []).filter(h => h.running); names = on.map(h => h.name); cnt = Object.fromEntries(on.map(h => [h.name, (h.agents || []).length])); }
     if (!names.length || !place(bar)) return;
     if (focus && bar.hidden) focus = null;
-    if (focus) { focus.a.focus({ preventScroll: true }); if (focus.s) input.setSelectionRange(...focus.s); focus = null; }
+    if (focus) { focus.a.focus({ preventScroll: true }); if (focus.s) focus.a.setSelectionRange(...focus.s); focus = null; }
     const st = saved().st || '', hh = hiddenH();
     const hit = t => words.every(w => t.includes(w)), is = x => !st || (x.dataset.st || '').split(' ').includes(st);
     let n = 0, act = 0; first = null;

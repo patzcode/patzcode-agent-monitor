@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-23 · extensión 0.58.3 — filtro de herdr para muchas sesiones
+
+- Las sesiones del filtro pasan de etiquetas a una lista con casillas y el número de agentes de cada una, con scroll,
+  «Todas · Ninguna» y un buscador propio cuando hay más de 6.
+
 ## 2026-12-23 · extensión 0.58.2 — filtro de herdr como desplegable
 
 - El filtro de herdr se abre como un menú desplegable bajo el embudo, encima de la lista (no la empuja). Se cierra con un clic
