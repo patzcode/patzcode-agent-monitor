@@ -429,6 +429,7 @@ app.addEventListener('click', e => {
   else if (act === 'session' || act === 'agent') vscode.postMessage({ type: act, id, name });
   else if (act === 'herdr') vscode.postMessage({ type: 'herdr', name, pane });
   else if (act === 'herdrFind') flt.toggle();
+  else if (act === 'herdrFilter') flt.menuToggle();
   else if (act === 'herdrRemove') vscode.postMessage({ type: 'herdrRemove', name });
   else vscode.postMessage({ type: act });  // linear, linearKey, terminal, procs, refresh
 });

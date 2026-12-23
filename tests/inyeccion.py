@@ -89,7 +89,7 @@ window.postMessage=m=>dispatchEvent(new MessageEvent('message',{data:m&&m.type?{
 # Corre al final: recorre menús, pestañas y tareas, manda los mensajes tardíos y deja el resultado
 DESPUES = """<pre id="res"></pre><script>setTimeout(async()=>{
  const w=ms=>new Promise(r=>setTimeout(r,ms)),visto=new Set(),clave=e=>e.tagName+JSON.stringify(e.dataset)+e.textContent.slice(0,15);
- const sel='[data-open],[data-kids],[data-pop],[data-range],[data-act=fold],[data-act=herdrFind],[data-act=open],[data-gb],summary,[data-step],[data-ob],[data-mode],[data-tab]';
+ const sel='[data-open],[data-kids],[data-pop],[data-range],[data-act=fold],[data-act=herdrFind],[data-act=herdrFilter],[data-act=open],[data-gb],summary,[data-step],[data-ob],[data-mode],[data-tab]';
  for(let v=0;v<80;v++){const e=sel.split(',').flatMap(s=>[...document.querySelectorAll(s)]).find(e=>!visto.has(clave(e)));if(!e)break;visto.add(clave(e));e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));await w(12);ver()}
  for(const m of %s){window.postMessage(m);await w(12);ver()}
  document.getElementById('res').textContent=JSON.stringify({max:__x.max,clics:visto.size,err:[...__x.err],col:[...__x.col.values()]});

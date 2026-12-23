@@ -497,7 +497,10 @@ app.addEventListener('click', e => {
   }
   if (act === 'herdr') vscode.postMessage({ type: 'herdr', name, pane });
   if (act === 'restart' || act === 'updateNow' || act === 'herdrNew') vscode.postMessage({ type: act });
-  if (act === 'herdrFind') { const shut = state.closed.herdr; if (shut) { state.closed.herdr = false; saveState(); } flt.toggle(shut ? true : undefined); }  // plegada: se despliega para buscar
+  if (act === 'herdrFind' || act === 'herdrFilter') {  // plegada: se despliega para buscar o filtrar
+    const shut = state.closed.herdr; if (shut) { state.closed.herdr = false; saveState(); }
+    flt[act === 'herdrFind' ? 'toggle' : 'menuToggle'](shut ? true : undefined);
+  }
   if (act === 'herdrRemove') vscode.postMessage({ type: 'herdrRemove', name });
   if (act === 'bjCopy') vscode.postMessage({ type: 'bj-copy', path: text });
   if (act === 'bjDown' && !trayDown.has(name)) { const id = 'd' + Date.now(); downs.set(id, { name, parts: [] }); trayDown.set(name, '…'); trayRepaint(); vscode.postMessage({ type: 'bj-down', id, name }); }

@@ -1,5 +1,6 @@
 // Buscador y filtro de la lista de herdr: el mismo código para la vista lateral y la tarjeta del Resumen.
-// En reposo solo hay una lupa en el título (button()); la línea de búsqueda aparece al tocarla (toggle()).
+// En reposo hay dos botones en el título (button()): la lupa abre la línea de búsqueda (toggle()) y el embudo, el menú
+// de estados y sesiones (menuToggle()). Cada uno se abre solo; la barra se ve mientras alguno esté abierto.
 // La lista se redibuja con cada lectura (cada 3 s) y la barra no: hold() la saca antes del innerHTML y apply() la vuelve
 // a poner con su foco y su cursor, y oculta las filas que no tocan antes de que se pinten.
 //
@@ -9,13 +10,16 @@
 function herdrFilter({ place, units, counter, saved, save, redraw }) {
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const STATES = [['', 'Todos'], ['ok', 'Trabajando'], ['warn', 'Esperando']];
-  let q = '', words = [], names = [], first = null, focus = null, composing = false;
+  let q = '', words = [], names = [], first = null, empty = false, focus = null, composing = false;
 
   const LUPA = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
   const bar = document.createElement('div');
+  const EMBUDO = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 4h12M4.5 8h7M6.5 12h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
   bar.className = 'fbar'; bar.hidden = true;
-  bar.innerHTML = `<div class="fline"><label class="fq"><input type="text" spellcheck="false" autocomplete="off" placeholder="Buscar agente o sesión" aria-label="Buscar agente o sesión de herdr" title="Enter abre el primer resultado · Esc limpia y cierra"><button class="fx" hidden title="Limpiar (Esc)" aria-label="Limpiar">×</button></label><button class="fb" aria-expanded="false" title="Elegir qué agentes y sesiones se muestran" aria-label="Filtro"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 4h12M4.5 8h7M6.5 12h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div><div class="fmenu" hidden></div><div class="fnote dim" hidden></div>`;
-  const $ = s => bar.querySelector(s), input = $('input'), menu = $('.fmenu'), btn = $('.fb'), note = $('.fnote');
+  bar.innerHTML = `<div class="fline"><label class="fq"><input type="text" spellcheck="false" autocomplete="off" placeholder="Buscar agente o sesión" aria-label="Buscar agente o sesión de herdr" title="Enter abre el primer resultado · Esc limpia y cierra"><button class="fx" hidden title="Limpiar (Esc)" aria-label="Limpiar">×</button></label></div><div class="fmenu" hidden></div><div class="fnote dim" hidden></div>`;
+  const $ = s => bar.querySelector(s), input = $('input'), menu = $('.fmenu'), line = $('.fline'), note = $('.fnote');
+  line.hidden = true;
+  const show = () => { bar.hidden = line.hidden && menu.hidden && !empty; };  // con todo cerrado, solo si la lista quedó vacía
 
   const hiddenH = () => (saved().hh || []).filter(n => names.includes(n));  // las que ya no existen no cuentan
   const set = (k, v) => { const s = saved(); if (v && v.length) s[k] = v; else delete s[k]; save(); redraw(); };
@@ -42,10 +46,10 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
   bar.addEventListener('click', e => {
     e.stopPropagation();  // la barra está dentro de la lista, que tiene sus propios clics
     if (e.target.closest('.fx')) { clear(); input.focus(); return; }
-    if (e.target.closest('.fb')) { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', !menu.hidden); drawMenu(); return; }
     if (e.target.closest('[data-none]')) { const s = saved(); delete s.st; delete s.hh; save(); redraw(); return; }
     const b = e.target.closest('button[data-f="st"]'); if (b) set('st', b.dataset.v);
   });
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); menuToggle(false); } });
   bar.addEventListener('change', e => {
     const c = e.target; if (c.type !== 'checkbox') return;
     const hh = hiddenH().filter(n => n !== c.dataset.v);
@@ -56,17 +60,22 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
     const st = saved().st, hh = hiddenH();
     return [st ? `solo ${st === 'ok' ? 'trabajando' : 'esperando'}` : '', hh.length ? `${hh.length} ${hh.length === 1 ? 'sesión oculta' : 'sesiones ocultas'}` : ''].filter(Boolean).join(' · ');
   }
-  // La lupa del título; en azul si hay un filtro puesto, para que se note aunque la línea esté cerrada
+  // La lupa y el embudo del título; el embudo en azul si hay un filtro puesto, para que se note con el menú cerrado
   function button(d) {
     if (d) names = (d.herdr || []).filter(h => h.running).map(h => h.name);
     const f = filtro();
-    return names.length ? `<button class="addbtn fbtn${f ? ' on' : ''}" data-act="herdrFind" aria-expanded="${!bar.hidden}" title="Buscar y filtrar agentes${f ? ` · filtro: ${f}` : ''}" aria-label="Buscar y filtrar agentes">${LUPA}</button>` : '';
+    return names.length ? `<button class="addbtn fbtn" data-act="herdrFind" aria-expanded="${!line.hidden}" title="Buscar agente o sesión" aria-label="Buscar agente o sesión">${LUPA}</button>`
+      + `<button class="addbtn fbtn${f ? ' on' : ''}" data-act="herdrFilter" aria-expanded="${!menu.hidden}" title="Filtrar por estado o sesión${f ? ` · filtro: ${f}` : ''}" aria-label="Filtrar agentes">${EMBUDO}</button>` : '';
   }
-  function toggle(on = bar.hidden) {
-    bar.hidden = !on;
-    if (!on) { menu.hidden = true; btn.setAttribute('aria-expanded', false); input.value = ''; }
-    search();
+  function toggle(on = line.hidden) {
+    line.hidden = !on;
+    if (!on) input.value = '';
+    show(); search();
     if (on) input.focus({ preventScroll: true });
+  }
+  function menuToggle(on = menu.hidden) {
+    menu.hidden = !on; show(); drawMenu(); redraw();
+    if (on) { const b = menu.querySelector('[aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }
   }
 
   function hold() {
@@ -102,9 +111,8 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
     const f = filtro();
     put(note, [n ? '' : words.length ? `Nada coincide con «${esc(q)}».` : st ? `Ningún agente ${st === 'ok' ? 'trabajando' : 'esperando'}.` : '', f ? `Filtro: ${f} <a class="link" data-none="1">quitar</a>` : ''].filter(Boolean).join(' '));
     note.hidden = !note.innerHTML;
-    btn.classList.toggle('on', !!f);
-    if (!n && bar.hidden && f) { bar.hidden = false; const b = document.querySelector('.fbtn'); if (b) b.setAttribute('aria-expanded', true); }  // el filtro dejó la lista vacía: se dice por qué
+    empty = !n; show();  // la nota se ve aunque la lupa y el menú estén cerrados: si el filtro deja la lista vacía, se dice por qué
     drawMenu();
   }
-  return { hold, apply, button, toggle, get q() { return q; }, get busy() { return composing; } };
+  return { hold, apply, button, toggle, menuToggle, get q() { return q; }, get busy() { return composing; } };
 }

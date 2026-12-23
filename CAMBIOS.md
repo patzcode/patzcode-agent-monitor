@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-23 · extensión 0.58.1 — filtro de herdr a la vista
+
+- herdr: el botón de filtro sale de la barra de búsqueda y queda en el título, al lado de la lupa. Cada uno se abre por su
+  cuenta; el embudo se pone azul cuando hay un filtro puesto.
+
 ## 2026-12-23 · extensión 0.58.0 — uso de todos los agentes
 
 - Uso: los cuadritos de tokens por día suman Claude Code y los demás agentes (Codex, Gemini CLI, Copilot CLI, OpenCode). Botones para
