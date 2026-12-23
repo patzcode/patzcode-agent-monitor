@@ -1,5 +1,13 @@
 # Cambios
 
+## 2026-12-23 · extensión 0.57.0 — transparencia para el Marketplace
+
+- «Conectar límites» ya no guarda tu status line anterior codificada en base64 dentro de `~/.claude/settings.json`: queda en texto plano en
+  `~/.claude/panel360-statusline-anterior.txt`, y `statusline.py` la lee de ahí. «Quitar» la devuelve y borra ese archivo. Si la conectaste
+  con una versión anterior y tenías otra status line, vuelve a conectar (o usa el respaldo `settings.json.panel360-antes`).
+- README de la extensión: nueva sección «Qué hace en tu equipo», al inicio, con todo lo que hace fuera de su ventana (procesos, archivos,
+  notificaciones), también en inglés. La descripción del paquete lo menciona. Es lo que pide la regla v del Code of Conduct del Marketplace.
+
 ## 2026-12-21 · extensión 0.56.9 — PR y commits del issue, y ↻ que avisa
 
 - GitHub: el detalle de un issue trae **Desarrollo**, con los pull requests que lo cierran (estado y últimos commits), los commits que lo

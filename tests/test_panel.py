@@ -242,8 +242,9 @@ class StatusLine(Carpeta):
         self.correr({"session_id": "../../fuera"}); self.assertEqual(self.guardados(), ["fuera.json"])
 
     def test_respeta_la_status_line_anterior(self):
-        previa = base64.b64encode(b"echo mi-linea").decode()
-        self.assertEqual(self.correr({"session_id": "a"}, "--then", previa), "mi-linea"); self.assertEqual(self.guardados(), ["a.json"])
+        os.makedirs(os.path.join(self.dir, ".claude"), exist_ok=True)
+        with open(os.path.join(self.dir, ".claude", "panel360-statusline-anterior.txt"), "w") as f: f.write("echo mi-linea\n")
+        self.assertEqual(self.correr({"session_id": "a"}), "mi-linea"); self.assertEqual(self.guardados(), ["a.json"])
 
 
 if __name__ == "__main__":

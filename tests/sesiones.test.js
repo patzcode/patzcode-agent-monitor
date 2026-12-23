@@ -41,14 +41,14 @@ describe('Avisos de la propia extensión', () => {
 });
 
 describe('Límites de Claude Code', () => {
-  const l = cargar('limits.js', ['previousOf', 'writeSettings']), f = path.join(casa, '.claude', 'settings.json');
+  const l = cargar('limits.js', ['writeSettings']), f = path.join(casa, '.claude', 'settings.json');
   const poner = s => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, typeof s === 'string' ? s : JSON.stringify(s)); };
   test('sin configurar, con otra y con la nuestra', () => {
     a.equal(l.state().kind, 'none'); poner({ statusLine: { command: 'mi-script' } }); a.equal(l.state().kind, 'other');
     poner({ statusLine: { command: 'python3 ~/.claude/panel360-statusline.py' } }); a.equal(l.state().kind, 'ours');
   });
   test('un settings.json dañado se avisa, no se pisa', () => { poner('{rota'); a.equal(l.state().kind, 'error'); a.equal(fs.readFileSync(f, 'utf8'), '{rota'); });
-  test('recupera la status line anterior', () => { const b = Buffer.from('bash "mi línea.sh"').toString('base64'); a.equal(l.previousOf(`python3 x --then ${b}`), 'bash "mi línea.sh"'); a.equal(l.previousOf('python3 x'), ''); });
+  test('recupera la status line anterior, en texto plano', () => { a.equal(l.previous(), ''); fs.mkdirSync(path.dirname(l.PREV), { recursive: true }); fs.writeFileSync(l.PREV, 'bash "mi línea.sh"\n'); a.equal(l.previous(), 'bash "mi línea.sh"'); fs.unlinkSync(l.PREV); });
   test('deja un respaldo antes de escribir', () => { poner({ a: 1 }); l.writeSettings({ a: 2 }); a.equal(fs.readFileSync(f + '.panel360-antes', 'utf8'), '{"a":1}'); a.equal(JSON.parse(fs.readFileSync(f, 'utf8')).a, 2); });
 });
 

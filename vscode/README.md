@@ -16,6 +16,19 @@
 - **Tableros:** Linear, ClickUp y GitHub Projects en kanban o lista, con el detalle de cada tarea.
 - **Archivos:** pasa imágenes y archivos a tus agentes, también en remoto.
 
+## Qué hace en tu equipo
+
+Para que no haya sorpresas, esto es todo lo que la extensión hace fuera de su ventana:
+
+| Qué | Cuándo |
+|---|---|
+| Ejecuta `panel.py`, un script de Python que viene con la extensión, y lee el uso del sistema y las sesiones de tus agentes (`~/.claude`, `~/.codex`, `~/.gemini`, `~/.copilot`, `~/.cursor`, OpenCode) | Siempre, mientras VS Code está abierto. Solo lee y no usa la red |
+| Escribe la status line en `~/.claude/settings.json` (con respaldo) e instala `~/.claude/panel360-statusline.py` | Solo si aceptas «Conectar límites». «Quitar» lo deshace |
+| Ejecuta `claude update` o `herdr update`, o instala `psutil` en un entorno de Python propio de la extensión | Solo cuando haces clic |
+| Crea, reinicia o enfoca sesiones de [herdr](https://github.com/herdrdev/herdr) | Solo cuando haces clic; crear y reiniciar piden confirmación |
+| Guarda los archivos que pegas o arrastras en la carpeta de caché de Panel 360 | Cuando usas Adjuntos; se borran solos a los 7 días (ajustable) |
+| Muestra notificaciones del sistema (`notify-send`, `osascript`) | Cuando un agente espera tu respuesta, si está activado |
+
 ## Empezar
 
 1. **Instala** la extensión donde corre Claude Code (con Remote-SSH, WSL o contenedores, en el lado remoto).
@@ -55,6 +68,8 @@ Tus tokens quedan en el almacén seguro de VS Code, y cada uno se envía solo a 
 ## In English
 
 Panel 360 shows your Claude Code sessions and subagents, estimated cost, usage limits, and Linear, ClickUp and GitHub Projects boards inside VS Code. Linux, macOS and Windows; needs Python 3.9+. Agent data stays on your machine, with no telemetry. **The interface is in Spanish.**
+
+What it does on your machine: it runs the bundled Python script `panel.py`, which only reads local agent session files (no network). Only after you confirm, it sets a Claude Code status line in `~/.claude/settings.json` (with a backup, undone by «Quitar»), runs `claude update` or `herdr update`, installs `psutil` in its own Python environment, and creates or restarts herdr sessions. It connects only to the services you enable (Linear, ClickUp, GitHub, optional version checks), sending each token only to its own service.
 
 ---
 

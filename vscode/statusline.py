@@ -4,9 +4,10 @@
 # Claude Code pasa por stdin, a la status line, un JSON con los límites de uso (5 h y semana), el contexto y el modelo.
 # Es la única vía para conocer esos límites sin llamar a ninguna API. Este script guarda ese JSON en
 # ~/.cache/claude-status.d/<sesión>.json (un archivo por sesión: una sesión inactiva no pisa los datos de otra) y luego
-# muestra una línea de estado. Si ya tenías otra status line, la recibe en --then (en base64) y es la que se muestra.
+# muestra una línea de estado. Si ya tenías otra status line, su comando está en ~/.claude/panel360-statusline-anterior.txt
+# (texto plano, lo escribe «Conectar límites») y es la que se muestra.
 # Solo usa la biblioteca estándar: funciona con cualquier Python 3 en Windows, macOS y Linux. No usa la red.
-import base64, json, os, shutil, subprocess, sys, tempfile, time
+import json, os, shutil, subprocess, sys, tempfile, time
 
 def save(raw):
     d = os.path.join(os.path.expanduser("~"), ".cache", "claude-status.d")
@@ -56,11 +57,10 @@ def main():
     raw = sys.stdin.buffer.read()
     try: d = save(raw)
     except OSError: d = None
-    a = sys.argv[1:]
-    if len(a) >= 2 and a[0] == "--then":
-        try: prev = base64.b64decode(a[1]).decode("utf-8")
-        except (ValueError, UnicodeDecodeError): prev = ""
-        if prev and run_previous(prev, raw): return
+    try:
+        with open(os.path.join(os.path.expanduser("~"), ".claude", "panel360-statusline-anterior.txt"), encoding="utf-8") as f: prev = f.read().strip()
+    except OSError: prev = ""
+    if prev and run_previous(prev, raw): return
     if d is None:
         try: d = json.loads(raw)
         except ValueError: d = {}

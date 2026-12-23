@@ -1,7 +1,7 @@
 {
   "name": "panel-360",
   "displayName": "Panel 360",
-  "description": "Tus agentes de código a la vista: sesiones y subagentes de Claude Code, límites, costos y tableros kanban de Linear, ClickUp y GitHub Projects.",
+  "description": "Tus agentes de código a la vista: sesiones y subagentes de Claude Code, límites, costos y tableros kanban de Linear, ClickUp y GitHub Projects. Usa un script local de Python que solo lee; sin telemetría. Lo que hace en tu equipo está detallado al inicio del README.",
   "license": "MIT",
   "author": {
     "name": "PatzCode"
@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/patzcode/patzcode-agent-monitor/issues"
   },
-  "version": "0.56.9",
+  "version": "0.57.0",
   "publisher": "patzcode",
   "engines": {
     "vscode": "^1.90.0"

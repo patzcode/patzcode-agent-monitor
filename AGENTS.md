@@ -33,7 +33,7 @@ vscode/herdrenv.js    desktopEnv(): environment for herdr servers started by the
                       and remote-cli from PATH; on Linux takes the desktop's SSH agent, D-Bus and display from systemd --user)
 vscode/updates.js     checks for new Claude Code / herdr versions (opt-in), notifies once per version
 vscode/version.js     notices about the extension itself: «está listo» after an install, «Recargar» when a newer version lands in the extensions folder
-vscode/limits.js      «Conectar límites»: installs statusline.py (stdlib) as the Claude Code status line, wrapping the previous one (--then base64)
+vscode/limits.js      «Conectar límites»: installs statusline.py (stdlib) as the Claude Code status line, keeping the previous one as plain text in ~/.claude/panel360-statusline-anterior.txt
 vscode/restart.js     restarts herdr sessions so their Claude agents move to the new version, keeping conversation and flags
 vscode/clickup.js     ClickUp REST v2 client; converts lists/tasks to the Linear-shaped data kanban.js expects (lists act as projects)
 vscode/github.js      GitHub GraphQL client for Projects v2: each Project is a project, its Status options are the columns; «mine» = open issues/PRs assigned to me
