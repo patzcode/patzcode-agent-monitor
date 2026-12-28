@@ -332,6 +332,7 @@ function updateSysStatus(d) {
 
 function updateStatus(d) {
   updateSysStatus(d);
+  hasHerdr = !!d.herdr_version; if (showHerdrBtn) showHerdrBtn();
   if (!status) return;
   const c = d.claude, five = c.limits.five_hour, week = c.limits.seven_day;
   const parts = [];
@@ -418,7 +419,7 @@ const attr = v => JSON.stringify(v || {}).replace(/[&<>"']/g, c => ({ '&': '&amp
 
 // ── Configuración: la pestaña lee y escribe los ajustes de VS Code (panel360.*), así los dos quedan iguales ──
 const SETTINGS = ['colors', 'refresh.visible', 'refresh.hidden', 'sidebar.hidden', 'alerts.limit', 'alerts.waiting', 'alerts.system', 'updates.check', 'adjuntos.after', 'adjuntos.days', 'herdr.showStopped', 'linear.refresh',
-  'thresholds.warn', 'thresholds.bad', 'statusBar.system', 'statusBar.terminal', 'statusBar.rightSidebar', 'statusBar.vscodeMemory', 'python'];
+  'thresholds.warn', 'thresholds.bad', 'statusBar.system', 'statusBar.terminal', 'statusBar.rightSidebar', 'statusBar.herdr', 'statusBar.vscodeMemory', 'python'];
 function configValues() {
   const c = cfg(), out = {};
   for (const k of SETTINGS) {
@@ -598,6 +599,7 @@ async function toggle() {
 let extCtx = null;
 // Memoria y swap de VS Code en la barra de estado (cada 5 s; solo Linux)
 let memItem = null, memTimer = null;
+let hasHerdr = false, showHerdrBtn = null;  // botón de búsqueda de herdr: solo si herdr está instalado
 function updateMem() {
   if (!memItem) return;
   if (!vscode.workspace.getConfiguration('panel360').get('statusBar.vscodeMemory', true)) { memItem.hide(); return; }
@@ -687,6 +689,15 @@ function activate(ctx) {
   auxBtn.text = '$(layout-sidebar-right)';
   auxBtn.tooltip = 'Mostrar u ocultar la barra lateral derecha (Ctrl+Alt+B)';
   auxBtn.command = 'workbench.action.toggleAuxiliaryBar';
+  // Buscar una sesión o un agente de herdr (el mismo buscador que «Ir a un agente de herdr…»), al lado del resumen
+  const herdrBtn = vscode.window.createStatusBarItem('panel360.herdrSearch', vscode.StatusBarAlignment.Right, 101);
+  herdrBtn.name = 'Panel 360 · buscar en herdr';
+  herdrBtn.text = '$(search)';
+  herdrBtn.tooltip = 'Buscar una sesión o un agente de herdr';
+  herdrBtn.command = 'panel360.herdrGo';
+  showHerdrBtn = () => hasHerdr && vscode.workspace.getConfiguration('panel360').get('statusBar.herdr', true) ? herdrBtn.show() : herdrBtn.hide();
+  showHerdrBtn();
+  ctx.subscriptions.push(herdrBtn);
   const showAuxBtn = () => vscode.workspace.getConfiguration('panel360').get('statusBar.rightSidebar', true) ? auxBtn.show() : auxBtn.hide();
   showAuxBtn();
   ctx.subscriptions.push(
@@ -713,6 +724,7 @@ function activate(ctx) {
       if (e.affectsConfiguration('panel360.command') || e.affectsConfiguration('panel360.python')) { stop(); start(); }
       if (e.affectsConfiguration('panel360.statusBar.terminal')) showTermBtn();
       if (e.affectsConfiguration('panel360.statusBar.rightSidebar')) showAuxBtn();
+      if (e.affectsConfiguration('panel360.statusBar.herdr')) showHerdrBtn();
       if (e.affectsConfiguration('panel360.statusBar.vscodeMemory')) updateMem();
       if (e.affectsConfiguration('panel360.statusBar') && last) updateSysStatus(last);
       if (e.affectsConfiguration('panel360.refresh')) pace();

@@ -1,5 +1,14 @@
 # Cambios
 
+## 2026-12-28 · extensión 0.60.0 — buscar en herdr desde la barra de estado
+
+- Configuración: el menú de secciones ya no se mueve al elegir «Barra de estado» (heredaba el `margin-left: auto` de las
+  pestañas de arriba y su ancho dependía de la opción en negrita).
+- Barra de estado: nueva lupa junto al resumen para buscar una sesión o un agente de herdr (abre «Ir a un agente de herdr…»).
+  Solo aparece si herdr está instalado; se oculta en Configuración → Barra de estado → «Buscar en herdr».
+- Adjuntos: junto al nombre va la hora del archivo (o el día, si no es de hoy), para distinguir varios `pegado.png`.
+- CI: los trabajos de macOS usan `macos-14`; con `macos-latest` se quedaban sin máquina y se cancelaban.
+
 ## 2026-12-28 · extensión 0.59.0 — colores del tema
 
 - Panel 360 toma el acento del tema de VS Code (su color de enlaces): barras de 5 h y semana, mapa de calor de Uso, barras de

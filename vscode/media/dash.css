@@ -266,7 +266,7 @@ button:focus-visible, .snav a:focus-visible { outline: 1px solid var(--vscode-fo
 @media (max-width: 980px) { .brand { flex-basis: 100%; } nav { margin-left: 0; } .actions { margin-left: auto; } }
 @media (max-width: 520px) { .top nav { order: 3; width: 100%; overflow-x: auto; } .tab { padding: 4px 10px; } }
 @media (prefers-reduced-motion: reduce) { .switch, .switch i, .toast { transition: none; } }
-.snav { background: none; border-radius: 0; padding: 4px 0 0; }
+.snav { background: none; border-radius: 0; padding: 4px 0 0; margin-left: 0; }  /* sin el margin-left:auto de las pestañas de arriba: así el ancho de la opción en negrita no la mueve */
 @media (max-width: 760px) { .snav { padding: 6px 0; } }
 
 /* Botón «+» en el título de una tarjeta (nueva sesión de herdr) */
