@@ -119,7 +119,7 @@ function settingsBody() {
       row('statusBar.vscodeMemory', 'Memoria de VS Code', 'El % de memoria y swap que usa VS Code (solo Linux).', tog('statusBar.vscodeMemory')) +
       row('statusBar.terminal', 'Botón de la terminal', 'Muestra u oculta la terminal de VS Code.', tog('statusBar.terminal')) +
       row('statusBar.rightSidebar', 'Botón de la barra derecha', 'Muestra u oculta la barra lateral secundaria.', tog('statusBar.rightSidebar')) +
-      row('statusBar.herdr', 'Buscar en herdr', 'Lupa para buscar una sesión o un agente de herdr. Solo si herdr está instalado.', tog('statusBar.herdr'))),
+      row('statusBar.herdr', 'Buscar en herdr', 'Botón «herdr» para buscar una sesión o un agente. Solo si herdr está instalado.', tog('statusBar.herdr'))),
     group('avanzado',
       row('python', 'Intérprete de Python', 'Python 3.9 o más nuevo con psutil. Vacío: lo busca solo.',
         `<div class="pyin"><input type="text" id="pypath" spellcheck="false" placeholder="automático" value="${esc(sv('python').value || '')}"><button data-pick="1">Elegir…</button></div>`, null, true) +

@@ -182,7 +182,7 @@ muestra un diagnóstico de Python, herdr, Tailscale, Linear, ClickUp y GitHub. T
 - `panel360.statusBar.system`: qué datos del sistema mostrar (`cpu`, `temp`, `mem`, `swap`, `disk`, `net`). Vacío lo oculta.
 - `panel360.statusBar.terminal`: botón de terminal (sí por defecto).
 - `panel360.statusBar.rightSidebar`: botón de la barra lateral derecha (sí por defecto).
-- `panel360.statusBar.herdr`: lupa para buscar una sesión o un agente de herdr; solo aparece si herdr está instalado (sí por defecto).
+- `panel360.statusBar.herdr`: botón «herdr» para buscar una sesión o un agente de herdr; solo aparece si herdr está instalado (sí por defecto).
 - `panel360.statusBar.vscodeMemory`: % de memoria y swap de VS Code (sí por defecto; solo Linux).
 - `panel360.python`: intérprete de Python 3.9+ con psutil. Vacío: el entorno propio de la extensión, si lo
   preparaste, o `python3`, `python` o `py` del sistema.

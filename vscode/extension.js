@@ -692,7 +692,7 @@ function activate(ctx) {
   // Buscar una sesión o un agente de herdr (el mismo buscador que «Ir a un agente de herdr…»), al lado del resumen
   const herdrBtn = vscode.window.createStatusBarItem('panel360.herdrSearch', vscode.StatusBarAlignment.Right, 101);
   herdrBtn.name = 'Panel 360 · buscar en herdr';
-  herdrBtn.text = '$(search)';
+  herdrBtn.text = '$(terminal-tmux) herdr';  // con el nombre: una lupa sola se confunde con la búsqueda de VS Code
   herdrBtn.tooltip = 'Buscar una sesión o un agente de herdr';
   herdrBtn.command = 'panel360.herdrGo';
   showHerdrBtn = () => hasHerdr && vscode.workspace.getConfiguration('panel360').get('statusBar.herdr', true) ? herdrBtn.show() : herdrBtn.hide();

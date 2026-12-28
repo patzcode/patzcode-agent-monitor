@@ -1,5 +1,12 @@
 # Cambios
 
+## 2026-12-28 · extensión 0.60.1 — botón «herdr» en la barra de estado
+
+- La lupa de la barra de estado pasa a ser el botón **«herdr»** (icono de terminales y el nombre): una lupa sola se
+  confundía con la búsqueda de VS Code. Hace lo mismo: abre «Ir a un agente de herdr…».
+- CI: macOS pasa a `macos-15`. GitHub ya no acepta `macos-14` («The configuration 'macos-14-arm64-us-default' is not
+  supported»), por eso la publicación de la 0.60.0 se canceló.
+
 ## 2026-12-28 · extensión 0.60.0 — buscar en herdr desde la barra de estado
 
 - Configuración: el menú de secciones ya no se mueve al elegir «Barra de estado» (heredaba el `margin-left: auto` de las

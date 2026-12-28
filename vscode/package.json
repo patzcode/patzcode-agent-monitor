@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/patzcode/patzcode-agent-monitor/issues"
   },
-  "version": "0.60.0",
+  "version": "0.60.1",
   "publisher": "patzcode",
   "engines": {
     "vscode": "^1.90.0"
@@ -529,7 +529,7 @@
         "panel360.statusBar.herdr": {
           "type": "boolean",
           "default": true,
-          "description": "Muestra en la barra de estado una lupa para buscar una sesión o un agente de herdr (solo si herdr está instalado)."
+          "description": "Muestra en la barra de estado un botón «herdr» para buscar una sesión o un agente de herdr (solo si herdr está instalado)."
         },
         "panel360.statusBar.vscodeMemory": {
           "type": "boolean",
