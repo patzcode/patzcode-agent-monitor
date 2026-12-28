@@ -1,5 +1,12 @@
 # Cambios
 
+## 2026-12-28 · extensión 0.59.0 — colores del tema
+
+- Panel 360 toma el acento del tema de VS Code (su color de enlaces): barras de 5 h y semana, mapa de calor de Uso, barras de
+  Por agente, Skills y Sistema, nombres de agentes y enlaces de herdr. Con un tema turquesa, el panel se ve turquesa.
+- Nueva opción **Colores** en Configuración → General: «Del tema» (por defecto) o «Panel 360» (azul acero de siempre).
+- Si el acento del tema se lee mal sobre el fondo (menos de 3:1), se usa el azul acero. Se vuelve a mirar al cambiar de tema.
+
 ## 2026-12-23 · extensión 0.58.4 — filtro de herdr con «Aplicar»
 
 - Lo que se marca en el filtro queda en borrador y la lista no se mueve hasta pulsar **Aplicar** (o Enter). Cancelar, Esc o

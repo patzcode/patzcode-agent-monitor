@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/patzcode/patzcode-agent-monitor/issues"
   },
-  "version": "0.58.4",
+  "version": "0.59.0",
   "publisher": "patzcode",
   "engines": {
     "vscode": "^1.90.0"
@@ -422,6 +422,13 @@
             "30 días"
           ],
           "description": "Los adjuntos se borran solos después de estos días."
+        },
+        "panel360.colors": {
+          "type": "string",
+          "enum": ["theme", "brand"],
+          "enumDescriptions": ["Del tema: el acento es el color de enlaces del tema activo.", "Panel 360: azul acero sobre carbón, igual en cualquier tema."],
+          "default": "theme",
+          "description": "Colores de acento de Panel 360. Si el acento del tema se lee mal, se usa el azul acero."
         },
         "panel360.herdr.showStopped": {
           "type": "boolean",

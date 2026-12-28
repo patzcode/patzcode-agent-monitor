@@ -169,6 +169,9 @@ muestra un diagnóstico de Python, herdr, Tailscale, Linear, ClickUp y GitHub. T
 
 - `panel360.refresh.visible` / `panel360.refresh.hidden`: cada cuántos segundos se actualiza con la vista abierta
   (3 por defecto) y cerrada (5).
+- `panel360.colors`: `theme` (por defecto) toma el acento del tema de VS Code (su color de enlaces) para barras, mapa de calor,
+  nombres de agentes y enlaces; `brand` usa siempre el azul acero de Panel 360. Si el acento del tema se lee mal sobre el
+  fondo (menos de 3:1), se usa el azul acero.
 - `panel360.sidebar.hidden`: secciones ocultas en la vista lateral.
 - `panel360.alerts.limit`: aviso al pasar ese % del bloque de 5 h o de la semana (apagado por defecto).
 - `panel360.alerts.system`: el aviso de un agente que espera también como notificación del sistema cuando VS Code está en segundo plano (sí por defecto).

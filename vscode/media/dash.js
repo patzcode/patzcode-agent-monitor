@@ -395,7 +395,7 @@ function render() {
 window.addEventListener('message', e => {
   const m = e.data;
   if (m.type === 'data') { const had = data && (data.agents || []).length; data = m.d; error = ''; if (ui.tab === 'inicio') { if (had !== (data.agents || []).length) render(); else updateTime(); } else if (ui.tab !== 'config') render(); else updateTime(); }
-  if (m.type === 'prefs') { prefs = m.p; if (ui.tab !== 'config') render(); }
+  if (m.type === 'prefs') { prefs = m.p; themeColors(prefs.colors); if (ui.tab !== 'config') render(); }
   if (m.type === 'config') { cfgState = m; if (ui.tab === 'config') renderSettings(); if (ui.tab === 'inicio') render(); }
   if (m.type === 'linear') { linearSum = m.s; if (ui.tab !== 'config') render(); }
   if (m.type === 'clickup') { clickupSum = m.s; if (ui.tab !== 'config') render(); }

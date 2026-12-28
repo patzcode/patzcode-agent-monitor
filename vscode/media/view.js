@@ -462,7 +462,7 @@ window.addEventListener('message', e => {
   if (m.type === 'bj-preview') { trayPrev.set(m.name, m.url); if (hoverName === m.name) showPrev(m.name); }
   if (m.type === 'bj-error') { trayProg = `Error: ${m.text}`; trayRepaint(); }
   if (m.id && trayWaits.has(m.id)) { const r = trayWaits.get(m.id); trayWaits.delete(m.id); r(m); }
-  if (m.type === 'prefs') { prefs = m.p; if (lastData) render(lastData); }
+  if (m.type === 'prefs') { prefs = m.p; themeColors(prefs.colors); if (lastData) render(lastData); }
   if (m.type === 'data') render(m.d);
   if (m.type === 'linear') { linearSum = m.s; if (lastData) render(lastData); }
   if (m.type === 'clickup') { clickupSum = m.s; if (lastData) render(lastData); }

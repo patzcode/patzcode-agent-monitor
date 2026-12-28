@@ -25,7 +25,9 @@ vscode/linear.js      Linear GraphQL client, board webview panel, issue detail, 
 vscode/adjuntos.js    Adjuntos: files pasted/dropped in the sidebar (on the UI machine) are sent in 1 MB acknowledged chunks to the
                       extension host and saved in the OS cache dir (~/.cache, ~/Library/Caches, %LOCALAPPDATA%)/panel360/adjuntos;
                       the remote path goes to the clipboard
-vscode/media/filter.js  search box and filter of the herdr list, shared by view.js and dash.js; hold() before each innerHTML, apply() after
+vscode/media/filter.js  search box and filter of the herdr list, shared by view.js and dash.js; hold() before each innerHTML, apply() after.
+                      Also themeColors(): `panel360.colors` — accent from the theme (--vscode-textLink-foreground) or body.own (steel blue),
+                      and body.own whenever the theme's accent is under 3:1 on the background
 vscode/apifetch.js    apiFetch(): the only way the boards call their API; 20 s limit and network errors in Spanish
 vscode/agentpick.js   palette command «Ir a un agente de herdr…»: searchable list of agents, opens one like a click in the view
 vscode/newsession.js  «+» in the herdr list creates a session (name, folder, Claude or plain shell); «×» stops or deletes one

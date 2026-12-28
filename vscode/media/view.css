@@ -1,9 +1,13 @@
-/* Paleta PatzCode «carbón + azul acero»: títulos neutros (--brand-t), azul acero para datos y acentos (--brand).
+/* Colores: por defecto los del tema (--brand = color de enlace del tema; mapa de calor mezclado con el fondo). Con body.own,
+   la paleta PatzCode «carbón + azul acero»: títulos neutros (--brand-t), azul acero para datos y acentos (--brand).
    El rojo de la marca va solo en el logo: en títulos se leía como error. Los colores de estado son aparte. */
-:root { --brand: #4e9bcd; --brand-t: #e3e6e8; --u1: #1f3442; --u2: #2b546f; --u3: #3b7ba3; --u4: #4e9bcd; }
-body.vscode-light, body.vscode-high-contrast-light { --brand: #2b76a8; --brand-t: #1b1f23; --u1: #cfe3f1; --u2: #9cc6e2; --u3: #4e9bcd; --u4: #22618c; }
+:root { --brand: var(--vscode-textLink-foreground, #4e9bcd); --brand-t: var(--vscode-foreground, #e3e6e8);  /* «Colores: del tema» */
+        --u4: var(--brand); --u3: color-mix(in srgb, var(--brand) 76%, var(--vscode-editor-background, #1e1e1e));
+        --u2: color-mix(in srgb, var(--brand) 52%, var(--vscode-editor-background, #1e1e1e)); --u1: color-mix(in srgb, var(--brand) 30%, var(--vscode-editor-background, #1e1e1e)); }
+body.own { --blue: #4e9bcd; --brand: #4e9bcd; --brand-t: #e3e6e8; --u1: #1f3442; --u2: #2b546f; --u3: #3b7ba3; --u4: #4e9bcd; }  /* «Panel 360», o el acento del tema no se lee */
+body.own.vscode-light, body.own.vscode-high-contrast-light { --blue: #2b76a8; --brand: #2b76a8; --brand-t: #1b1f23; --u1: #cfe3f1; --u2: #9cc6e2; --u3: #4e9bcd; --u4: #22618c; }
 :root { --ok: var(--vscode-charts-green, #30d158); --warn: var(--vscode-charts-yellow, #ffd60a); --bad: var(--vscode-charts-red, #ff453a);
-        --orange: var(--vscode-charts-orange, #ff9f0a); --blue: var(--vscode-charts-blue, #0a84ff);
+        --orange: var(--vscode-charts-orange, #ff9f0a); --blue: var(--brand);
         --dim: var(--vscode-descriptionForeground); --track: rgba(128,128,128,.22); }
 body { padding: 0 10px 10px; font-size: var(--vscode-font-size); color: var(--vscode-foreground); line-height: 1.45; }
 details { border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--track)); padding: 4px 0 6px; }

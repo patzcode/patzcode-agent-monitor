@@ -71,6 +71,7 @@ function updStatus() {
 // ── vista ───────────────────────────────────────────────────────────────────────────────
 function settingsBody() {
   if (!cfgState) return '<p class="empty">Leyendo la configuración…</p>';
+  const COL = [['theme', 'Del tema'], ['brand', 'Panel 360']];
   const VIS = [[2, '2 s'], [3, '3 s'], [5, '5 s'], [10, '10 s']], HID = [[5, '5 s'], [10, '10 s'], [30, '30 s'], [60, '1 min']];
   const AFT = [['clip', 'Copiar la ruta'], ['term', 'Escribirla en la terminal'], ['none', 'Nada']], DAYS = [[1, '1 día'], [7, '7 días'], [30, '30 días']];
   const UPD = [[0, 'Apagado'], [6, 'Cada 6 h'], [24, 'Cada día']];
@@ -85,6 +86,7 @@ function settingsBody() {
     group('general',
       row('refresh.visible', 'Actualizar con el panel a la vista', 'Más rápido se ve más al día; más lento gasta menos CPU.', seg('refresh.visible', VIS), VIS) +
       row('refresh.hidden', 'Actualizar con el panel cerrado', 'Solo la barra de estado sigue actualizándose.', seg('refresh.hidden', HID), HID) +
+      row('colors', 'Colores', 'Del tema: el acento sigue al tema de VS Code. Si se lee mal, se usa el azul acero.', seg('colors', COL), COL) +
       row('sidebar.hidden', 'Secciones de la vista lateral', 'Las marcadas se muestran. El panel completo no cambia.', chips('sidebar.hidden', SECTIONS, true), null, true)),
     group('avisos',
       row('alerts.waiting', 'Cuando un agente espera', 'Cuando un agente pide una respuesta o una confirmación. «Ir al agente» lo abre.', tog('alerts.waiting')) +

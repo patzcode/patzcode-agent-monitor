@@ -162,7 +162,7 @@ function pace() {
 function prefs() {
   const c = cfg();
   return { hidden: c.get('sidebar.hidden', []), warn: c.get('thresholds.warn', 60), bad: c.get('thresholds.bad', 85),
-           showStopped: c.get('herdr.showStopped', true) };
+           showStopped: c.get('herdr.showStopped', true), colors: c.get('colors', 'theme') };
 }
 
 // Aviso al pasar el % elegido del bloque de 5 h o de la semana: una vez por periodo (se reconoce por su hora de reinicio)
@@ -417,7 +417,7 @@ setInterval(() => { if ((view && view.visible) || (dash && dash.visible)) sendLi
 const attr = v => JSON.stringify(v || {}).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ── Configuración: la pestaña lee y escribe los ajustes de VS Code (panel360.*), así los dos quedan iguales ──
-const SETTINGS = ['refresh.visible', 'refresh.hidden', 'sidebar.hidden', 'alerts.limit', 'alerts.waiting', 'alerts.system', 'updates.check', 'adjuntos.after', 'adjuntos.days', 'herdr.showStopped', 'linear.refresh',
+const SETTINGS = ['colors', 'refresh.visible', 'refresh.hidden', 'sidebar.hidden', 'alerts.limit', 'alerts.waiting', 'alerts.system', 'updates.check', 'adjuntos.after', 'adjuntos.days', 'herdr.showStopped', 'linear.refresh',
   'thresholds.warn', 'thresholds.bad', 'statusBar.system', 'statusBar.terminal', 'statusBar.rightSidebar', 'statusBar.vscodeMemory', 'python'];
 function configValues() {
   const c = cfg(), out = {};
@@ -716,7 +716,7 @@ function activate(ctx) {
       if (e.affectsConfiguration('panel360.statusBar.vscodeMemory')) updateMem();
       if (e.affectsConfiguration('panel360.statusBar') && last) updateSysStatus(last);
       if (e.affectsConfiguration('panel360.refresh')) pace();
-      if (['sidebar.hidden', 'thresholds', 'herdr.showStopped'].some(k => e.affectsConfiguration('panel360.' + k))) {
+      if (['sidebar.hidden', 'thresholds', 'herdr.showStopped', 'colors'].some(k => e.affectsConfiguration('panel360.' + k))) {
         if (view) view.webview.postMessage({ type: 'prefs', p: prefs() });
         if (dash) dash.webview.postMessage({ type: 'prefs', p: prefs() });
       }

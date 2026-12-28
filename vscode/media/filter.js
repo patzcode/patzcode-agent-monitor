@@ -143,3 +143,26 @@ function herdrFilter({ place, units, counter, saved, save, redraw }) {
   }
   return { hold, apply, button, toggle, menuToggle, get q() { return q; }, get busy() { return composing; } };
 }
+
+// Colores (panel360.colors): «theme» usa el color de enlace del tema como acento; «brand», el azul acero de Panel 360.
+// Si el acento del tema se lee mal sobre el fondo (menos de 3:1), se vuelve al azul acero aunque se haya elegido el tema.
+let colorMode = 'theme';
+// eslint-disable-next-line no-unused-vars
+function themeColors(mode) {
+  if (mode) colorMode = mode;
+  if (!document.body) return;
+  const css = getComputedStyle(document.body);
+  const rgb = v => { const m = String(v).trim().match(/^#([0-9a-f]{6})/i) || String(v).trim().match(/^#([0-9a-f])([0-9a-f])([0-9a-f])\b/i);
+    if (!m) { const r = String(v).match(/rgba?\(([^)]+)\)/); return r ? r[1].split(',').slice(0, 3).map(Number) : null; }
+    const h = m.length === 2 ? m[1] : m.slice(1, 4).map(x => x + x).join('');
+    return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const lum = c => { const [r, g, b] = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (x, y) => (Math.max(lum(x), lum(y)) + 0.05) / (Math.min(lum(x), lum(y)) + 0.05);
+  const a = rgb(css.getPropertyValue('--vscode-textLink-foreground'));
+  const fondos = ['--vscode-sideBar-background', '--vscode-editor-background'].map(k => rgb(css.getPropertyValue(k))).filter(Boolean);
+  const legible = !!a && fondos.length > 0 && fondos.every(f => ratio(a, f) >= 3);  // vista lateral y pestaña del panel
+  document.body.classList.toggle('own', colorMode === 'brand' || !legible);
+}
+// VS Code pone las variables del tema en el style de <html>: al cambiar de tema se vuelve a mirar si el acento se lee
+new MutationObserver(() => themeColors()).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+if (document.body) themeColors(); else document.addEventListener('DOMContentLoaded', () => themeColors());

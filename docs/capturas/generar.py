@@ -127,7 +127,7 @@ off = lambda t: dict(state="off", text=t)
 val = lambda x: dict(value=x, default=x, modified=False)
 enc = [x for x in TAREAS if x["state"]["type"] == "started"]
 COMUN = [dict(type="prefs", p=dict(hidden=[], warn=60, bad=85, showStopped=True)), dict(type="data", d=DATA),
-         dict(type="config", values={"sidebar.hidden": val([]), "alerts.waiting": val(True), "alerts.limit": val(90), "updates.check": val(0)}, updates={},
+         dict(type="config", values={"colors": val("theme"), "sidebar.hidden": val([]), "alerts.waiting": val(True), "alerts.limit": val(90), "updates.check": val(0)}, updates={},
               diag=[["Python con psutil", ok("listo")], ["Límites 5 h / semana", ok("llegan")], ["Claude Code", ok("versión 2.1.353")], ["herdr", ok("4 sesiones activas")],
                     ["Tailscale", off("no instalado")], ["Linear", ok("conectado")], ["ClickUp", off("sin conectar")], ["GitHub", off("sin conectar")]]),
          dict(type="linear", s=dict(connected=True, started=enc, unstarted=4))]
