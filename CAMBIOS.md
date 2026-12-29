@@ -1,6 +1,9 @@
 # Cambios
 
-## 2026-12-29 · extensión 0.61.1 — imágenes que cargan con preloader
+## 2026-12-29 · extensión 0.61.2 — imágenes que cargan con preloader
+
+(La 0.61.1 tiene el mismo contenido pero no llegó a publicarse: GitHub no asignó máquina macOS. Desde ahora macOS
+no bloquea una versión; se sigue probando en el CI de cada push a main.)
 
 - **Imágenes en el detalle de una tarea** (Linear, ClickUp y GitHub): mientras cargan muestran un recuadro con un brillo
   suave, el mismo que ahora usan las miniaturas de Adjuntos. Si no se pueden traer, aparece «No se pudo cargar la imagen
