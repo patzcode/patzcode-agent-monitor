@@ -220,10 +220,11 @@ function md(src) {
     img.removeAttribute('src');
     if (!/^https:\/\//.test(u)) { img.remove(); return; }
     img.dataset.url = u; img.dataset.img = u; img.title = 'Clic para ver la imagen en grande';
-    const w = document.createElement('span'); w.className = 'imgw'; img.replaceWith(w); w.appendChild(img);
-    w.insertAdjacentHTML('beforeend', imgActs(u, img.getAttribute('alt') || ''));
-    if (imgCache[u]) img.setAttribute('src', imgCache[u]);
-    else { img.classList.add('pending'); if (!imgAsked.has(u)) { imgAsked.add(u); want.push(u); } }
+    const w = document.createElement('span'); w.className = 'imgw'; img.replaceWith(w);
+    // Cargada: la imagen con copiar/descargar. Cargando: un recuadro con brillo (como en Adjuntos). Falló: aviso con enlace.
+    if (imgCache[u]) { w.appendChild(img); img.setAttribute('src', imgCache[u]); w.insertAdjacentHTML('beforeend', imgActs(u, img.getAttribute('alt') || '')); }
+    else if (imgCache[u] === '') { w.className = 'imgw ifail'; w.dataset.url = u; w.title = u; w.textContent = 'No se pudo cargar la imagen · abrir ↗'; }
+    else { w.className = 'imgw ipend'; w.title = 'Cargando la imagen…'; if (!imgAsked.has(u)) { imgAsked.add(u); want.push(u); } }
   });
   t.content.querySelectorAll('input').forEach(i => i.setAttribute('disabled', ''));
   t.content.querySelectorAll('table').forEach(tb => {

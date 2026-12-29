@@ -1,5 +1,11 @@
 # Cambios
 
+## 2026-12-29 · extensión 0.61.1 — imágenes que cargan con preloader
+
+- **Imágenes en el detalle de una tarea** (Linear, ClickUp y GitHub): mientras cargan muestran un recuadro con un brillo
+  suave, el mismo que ahora usan las miniaturas de Adjuntos. Si no se pueden traer, aparece «No se pudo cargar la imagen
+  · abrir ↗» en vez de un recuadro gris que no terminaba nunca.
+
 ## 2026-12-29 · extensión 0.61.0 — detalle de sesión y pull requests en GitHub
 
 - **Detalle de una sesión** (ⓘ en la fila de la sesión, en la vista lateral y en el panel): una pestaña con el contexto
