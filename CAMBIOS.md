@@ -1,5 +1,23 @@
 # Cambios
 
+## 2026-12-29 · extensión 0.61.0 — detalle de sesión y pull requests en GitHub
+
+- **Detalle de una sesión** (ⓘ en la fila de la sesión, en la vista lateral y en el panel): una pestaña con el contexto
+  exacto, el costo, los tokens de la sesión principal y de los subagentes (entrada, salida, caché), las herramientas por
+  tipo y las más usadas, los conectores y los programas que lanzó por terminal. Se actualiza sin redibujar ni perder el scroll.
+- **Uso:** nueva lista «Programas por terminal» (qué se hace por shell en vez de con un conector o skill). Las utilidades
+  de leer y buscar texto (grep, sed, cat…) van juntas; se ignoran los cuerpos de heredoc, el texto entre comillas y los
+  envoltorios como `sudo` o `timeout`.
+- **GitHub · Pull requests:** pestaña **⇄ Pull requests** en el tablero con los PR de los repos del Project (o, en «Mis
+  issues», los que te involucran). **Abiertos**, agrupados por revisión (cambios pedidos, esperando revisión, aprobados,
+  borradores), y **Cerrados** (fusionados o no), con las mismas columnas que la lista de issues: checks, número, chips
+  del issue que cierra, revisores y líneas, rama, fecha y autor. Filtros por repositorio y autor. Solo lectura.
+- **GitHub · detalle de un PR:** archivos cambiados con su tipo (A/M/D/R) y sus líneas. Las imágenes guardadas en un
+  repo privado (`blob/…?raw=true` o rutas relativas, también SVG) se piden por la API con el token; antes salían rotas.
+- **GitHub · filtro Repositorio** en tablero y lista, cuando el Project mezcla varios repos (nombre corto, sin el prefijo común).
+- **Barra de filtros:** los filtros que no caben bajan alineados bajo el primero; «Vista» queda arriba a la derecha.
+- **Copiar enlace** en el encabezado del detalle de cualquier tarea (Linear, ClickUp y GitHub); el botón confirma con «✓ Copiado».
+
 ## 2026-12-28 · extensión 0.60.1 — botón «herdr» en la barra de estado
 
 - La lupa de la barra de estado pasa a ser el botón **«herdr»** (icono de terminales y el nombre): una lupa sola se

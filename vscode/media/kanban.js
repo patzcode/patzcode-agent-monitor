@@ -17,17 +17,18 @@ const app = document.getElementById('app');
 // Lo último que dejó el usuario: el de esta pestaña si sigue viva, o el guardado por la extensión (sobrevive a cerrar y recargar)
 const stored = (() => { try { return JSON.parse(document.body.dataset.state || '{}'); } catch (_) { return {}; } })();
 const saved = vscode.getState() || stored;
-const F0 = { who: [], prio: [], lab: [], ms: [], pj: [], typ: [], risk: [] };
+const F0 = { who: [], prio: [], lab: [], ms: [], pj: [], typ: [], risk: [], repo: [], prby: [] };
 const ui = { q: saved.q || '', showDone: !!saved.showDone, showAll: {},
   f: { ...F0, ...(saved.f || {}), ...(saved.onlyMine && !saved.f ? { who: ['@me'] } : {}) },  // filtros: listas de valores elegidos (vacía = todos)
   pop: null,                                      // menú abierto: 'f:who', 'f:state', 'view'…
   hidden: new Set(saved.hidden || []),            // estados ocultos con el filtro
   fold: saved.fold || {},                         // columnas plegadas o desplegadas a mano (nombre → true/false)
   autoFold: saved.autoFold !== false,             // plegar en vertical las columnas sin tareas
-  mode: saved.mode === 'projects' && !P.overview ? 'board' : saved.mode || 'board',                    // 'board' (tablero) o 'list' (lista)
+  mode: (saved.mode === 'projects' && !P.overview) || (saved.mode === 'prs' && P.name !== 'GitHub') ? 'board' : saved.mode || 'board',                    // 'board' (tablero) o 'list' (lista)
   lfold: saved.lfold || {},                       // grupos plegados en la lista
   groupBy: saved.groupBy || 'state',              // tablero y lista agrupados por 'state', 'milestone' o 'project'
   openId: null,
+  prState: saved.prState === 'closed' ? 'closed' : 'open',  // pull requests: abiertos o cerrados (fusionados o no)
   dw: saved.dw || 480,
   sort: saved.sort || {},                         // orden elegido por columna (nombre del estado → clave de SORTS)
   sortOpen: null,
@@ -59,7 +60,7 @@ const metaChips = i => [
 const sid = i => i.shortId || i.identifier;
 const initials = n => String(n || '?').split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 const save = () => {
-  const s = { q: ui.q, f: ui.f, showDone: ui.showDone, hidden: [...ui.hidden], fold: ui.fold, autoFold: ui.autoFold, mode: ui.mode, lfold: ui.lfold, groupBy: ui.groupBy, dw: ui.dw, sort: ui.sort, recent: ui.recent, subs: ui.subs, kflip: [...ui.kflip].slice(-200) };
+  const s = { q: ui.q, f: ui.f, showDone: ui.showDone, hidden: [...ui.hidden], fold: ui.fold, autoFold: ui.autoFold, mode: ui.mode, lfold: ui.lfold, groupBy: ui.groupBy, dw: ui.dw, sort: ui.sort, recent: ui.recent, subs: ui.subs, prState: ui.prState, kflip: [...ui.kflip].slice(-200) };
   vscode.setState(s);
   vscode.postMessage({ type: 'uiState', s });
 };
@@ -241,6 +242,21 @@ const findIssue = ident => { if (!data) return null; for (const c of data.column
 
 // Desarrollo (GitHub): PR que cierran el issue con sus commits, commits sueltos y PR que solo lo mencionan
 const DEV_MAX = 5;
+// Archivos que tocó un pull request: tipo de cambio, carpeta en gris y nombre, líneas agregadas y quitadas
+const CHG = { ADDED: ['A', 'var(--ok)', 'Agregado'], DELETED: ['D', 'var(--bad)', 'Borrado'], RENAMED: ['R', 'var(--warn)', 'Renombrado'], COPIED: ['C', 'var(--warn)', 'Copiado'] };
+function filesChanged(f) {
+  if (!f || !f.nodes || !f.nodes.length) return '';
+  const n = v => Number(v) || 0;
+  const add = f.nodes.reduce((t, x) => t + n(x.add), 0), del = f.nodes.reduce((t, x) => t + n(x.del), 0);
+  const rows = f.nodes.map(x => {
+    const [l, c, tip] = CHG[x.kind] || ['M', 'var(--dim)', 'Modificado'];
+    const k = x.path.lastIndexOf('/'), dir = k >= 0 ? x.path.slice(0, k + 1) : '', name = x.path.slice(k + 1);
+    return `<div class="frow" title="${esc(tip)}: ${esc(x.path)}"><span class="fk" style="color:${c}">${l}</span><span class="fp"><span class="dim fd">${esc(dir)}</span><span class="fn">${esc(name)}</span></span><span class="mono"><span style="color:var(--ok)">+${n(x.add)}</span> <span style="color:var(--bad)">−${n(x.del)}</span></span></div>`;
+  }).join('');
+  const more = n(f.total) > f.nodes.length ? `<div class="dim fmore">y ${n(f.total) - f.nodes.length} más · <span class="lnk" data-url="${esc(f.url)}">ver todos en GitHub ↗</span></div>` : '';
+  return `<h3>Archivos cambiados (${n(f.total)}) <span class="dim mono fsum"><span style="color:var(--ok)">+${add}</span> <span style="color:var(--bad)">−${del}</span></span><span class="lnk fsall" data-url="${esc(f.url)}" title="Ver los cambios en GitHub">ver cambios ↗</span></h3><div class="files">${rows}${more}</div>`;
+}
+
 function devHtml(d) {
   if (!d) return '';
   const commit = c => `<div class="drow cmit" data-url="${esc(c.url)}" title="Commit · clic para abrirlo en GitHub"><span class="dim mono">${esc(c.short)}</span><span class="name">${esc(c.title)}</span><span class="dim small">${esc(ago(c.date))}</span></div>`;
@@ -286,6 +302,7 @@ function renderDetail(i, err) {
   };
   const filesHtml = files.length ? `<div class="fgrid">${files.map(fileCard).join('')}</div>` : '';
   return `<div class="dhead"><span class="dim mono lnk" data-copy="${esc(i.identifier)}" title="Identificador · clic para copiarlo">${esc(i.identifier)}</span><span class="lnk" data-url="${esc(i.url)}" title="Abrir esta tarea en ${P.name}, en el navegador">${openIn}</span>
+      ${/^https:\/\//.test(i.url || '') ? `<button class="dbtn" data-copy="${esc(i.url)}" data-flash="Copiado" title="Copiar el enlace de esta tarea: ${esc(i.url)}">${IC_LINK}<span>Copiar enlace</span></button>` : ''}
       ${i.branchName ? `<span class="lnk" data-copy="${esc(i.branchName)}" title="Copiar el nombre de la rama de git">⎇ rama</span>` : ''}<span class="x" id="dclose" title="Cerrar (Esc)">✕</span></div>
     <div class="dbody">
     ${i.parent ? `<div class="drow dim" data-open="${esc(i.parent.id)}" title="Tarea principal · clic para verla">↖ ${esc(i.parent.identifier)} ${esc(i.parent.title)}</div>` : ''}
@@ -311,6 +328,7 @@ function renderDetail(i, err) {
     <div class="desc">${i.description ? md(i.description) : '<p class="dim">Sin descripción.</p>'}</div>
     ${kids ? `<h3>Sub-tareas (${i.children.nodes.length})</h3>${kids}` : ''}
     ${devHtml(i.dev)}
+    ${filesChanged(i.prFiles)}
     ${files.length ? `<h3>Adjuntos (${files.length})</h3>${filesHtml}` : ''}
     ${att ? `<h3>Enlaces</h3>${att}` : ''}
     <h3>Comentarios (${i.comments.nodes.length})</h3>${comments || '<p class="dim">Sin comentarios.</p>'}
@@ -429,7 +447,16 @@ const FILTERS = {
   pj:   { label: P.pj, vals: i => [i.project ? i.project.id : 'none'] },
   typ:  { label: 'Tipo', vals: i => [i.type ? i.type.name : 'none'] },
   risk: { label: 'Riesgo', vals: i => [i.risk ? i.risk.name : 'none'] },
+  repo: { label: 'Repositorio', vals: i => [i.repo || 'none'] },  // GitHub: los issues y los PR de un Project vienen de varios repos
 };
+// Nombre corto del repo: sin el prefijo común de los repos a la vista (miapp-plugin → plugin), como en los identificadores
+let repoPre = '';
+function setRepoPre(repos) {
+  const ns = [...new Set(repos.filter(Boolean).map(r => String(r).split('/')[1] || r))];
+  let pre = ns.length > 1 ? ns.reduce((a, b) => { let k = 0; while (k < a.length && a[k] === b[k]) k++; return a.slice(0, k); }) : '';
+  repoPre = pre.slice(0, pre.lastIndexOf('-') + 1);
+}
+const repoName = r => { const n = String(r || '').split('/')[1] || r; return repoPre && n.startsWith(repoPre) && n.length > repoPre.length ? n.slice(repoPre.length) : n; };
 // Campos propios con valores de lista (p. ej. «Frente» o «Size» en un Project de GitHub): un filtro por campo, mientras haya tareas con él
 function syncFieldFilters(all) {
   const names = new Set();
@@ -458,17 +485,19 @@ function fOptions(k, base, pr) {
     if (k === 'ms' && i.projectMilestone) meta.set(i.projectMilestone.id, (pr ? '' : `${i.project?.name || ''} · `) + i.projectMilestone.name);
     if (k === 'pj' && i.project) meta.set(i.project.id, i.project.name);
   }
+  if (k === 'repo') ui.f.repo.forEach(r => n.has(r) || n.set(r, 0));
   // Milestones: con un proyecto elegido se listan todos los suyos, aunque no tengan tareas a la vista (salen con 0)
   const extra = k === 'ms' && pr ? msSorted(pr).map(m => { meta.set(m.id, m.name); return m.id; }).concat('none') : [];
   let ids = [...new Set([...n.keys(), ...ui.f[k], ...extra])];
   const colorOf = id => (data.projects.find(p => p.id === id) || {}).color;
   const opt = id => {
     const c = n.get(id) || 0;
-    if (id === 'none') return { id, c, name: { who: 'Sin asignar', lab: 'Sin etiqueta', ms: 'Sin milestone', pj: P.pjNone, prio: '', typ: 'Sin tipo', risk: 'Sin riesgo' }[k] || 'Sin valor', head: '<span class="fnone">∅</span>' };
+    if (id === 'none') return { id, c, name: { who: 'Sin asignar', lab: 'Sin etiqueta', ms: 'Sin milestone', pj: P.pjNone, repo: 'Sin repositorio', prio: '', typ: 'Sin tipo', risk: 'Sin riesgo' }[k] || 'Sin valor', head: '<span class="fnone">∅</span>' };
     if (k === 'who') return { id, c, name: id === '@me' ? `Yo · ${data.me.name}` : meta.get(id) || '(otra persona)', short: id === '@me' ? 'Yo' : undefined, head: `<span class="who sm">${esc(initials(id === '@me' ? data.me.name : meta.get(id)))}</span>` };
     if (k === 'prio') { const [pc, pi] = PRIO[id] || ['', '—']; return { id, c, name: PRIO_NAME[id], head: `<span class="prio ${pc}">${pi}</span>` }; }
     if (k === 'lab') return { id, c, name: id, head: `<i class="ldot" style="background:${esc(meta.get(id) || 'var(--dim)')}"></i>` };
     if (k === 'ms') return { id, c, name: meta.get(id) || '(milestone)', head: '<span class="msd" title="Milestone">◆</span>' };
+    if (k === 'repo') return { id, c, name: repoName(id), tip: id, head: '<span class="dim mono">⌥</span>' };
     if (k === 'typ' || k === 'risk' || k.startsWith('fld:')) return { id, c, name: k === 'risk' ? `${id}` : id, head: `<i class="ldot" style="background:${esc(meta.get(id) || 'var(--dim)')}"></i>` };
     return { id, c, name: meta.get(id) || '(proyecto)', head: `<span class="pjd" style="background:${esc(colorOf(id) || 'var(--dim)')}"></span>` };
   };
@@ -490,7 +519,7 @@ function fButton(k, label, opts, sel, isOn) {
   return `<span class="fwrap"><span class="fbtn${active ? ' on' : ''}${ui.pop === 'f:' + k ? ' open' : ''}" data-pop="f:${esc(k)}" title="Filtrar por ${esc(label.toLowerCase())}">
       <span class="fl">${esc(label)}</span>${active ? `<span class="fv">${esc(val)}</span><span class="fx" data-fclear="${esc(k)}" title="Quitar este filtro">✕</span>` : chev}</span>
     ${ui.pop === 'f:' + k ? `<div class="pop fpop"><div class="fphead">${esc(label)}${active ? `<span class="lnk" data-fclear="${esc(k)}">limpiar</span>` : ''}</div>
-      ${opts.map(o => `<div class="fopt${isOn(o) ? ' on' : ''}${o.c ? '' : ' zero'}" data-fopt="${esc(k)}" data-v="${esc(o.id)}"><span class="ck">${isOn(o) ? '✓' : ''}</span>${o.head}<span class="name">${esc(o.name)}</span><span class="n">${o.c}</span></div>`).join('') || '<div class="dim pad">Sin opciones</div>'}</div>` : ''}</span>`;
+      ${opts.map(o => `<div class="fopt${isOn(o) ? ' on' : ''}${o.c ? '' : ' zero'}" data-fopt="${esc(k)}" data-v="${esc(o.id)}"${o.tip ? ` title="${esc(o.tip)}"` : ''}><span class="ck">${isOn(o) ? '✓' : ''}</span>${o.head}<span class="name">${esc(o.name)}</span><span class="n">${o.c}</span></div>`).join('') || '<div class="dim pad">Sin opciones</div>'}</div>` : ''}</span>`;
 }
 
 // Redibujar sin saltos: se conserva el scroll del tablero, de cada columna y de la lista, y con animate=true
@@ -618,6 +647,82 @@ function pickSelect(id) {
   data.current = id;
 }
 
+// Pull requests abiertos (solo GitHub): de los repos del Project elegido, o los que te involucran en «Mis issues».
+// Se piden al entrar a la vista y cada vez que se actualiza el tablero; agrupados por cómo va su revisión.
+let prs = null, prsAsked = 0;
+const prsHere = () => prs && data && prs.which === data.current && !prs.error;
+function askPRs() { prsAsked = Date.now(); vscode.postMessage({ type: 'prs' }); }
+const PR_GROUPS = [
+  ['changes', 'Cambios pedidos', 'var(--bad)'], ['pending', 'Esperando revisión', 'var(--warn)'], ['none', 'Sin revisión pedida', 'var(--dim)'],
+  ['approved', 'Aprobados', 'var(--ok)'], ['draft', 'Borradores', 'var(--dim)'],
+];
+const PR_CLOSED = [['merged', 'Fusionados', '#a371f7'], ['closed', 'Cerrados sin fusionar', 'var(--bad)']];
+const prOpen = x => x.state === 'open' || !x.state;
+const prGroup = x => prOpen(x) ? x.review : x.state;
+const prPass = (x, skip) => (skip === 'repo' || !ui.f.repo.length || ui.f.repo.includes(x.repo || 'none'))
+  && (skip === 'prby' || !ui.f.prby.length || ui.f.prby.includes(x.author || 'none'));
+function prsShown() {
+  const q = ui.q.trim().toLowerCase();
+  return (prsHere() ? prs.prs : []).filter(x => prOpen(x) === (ui.prState === 'open') && prPass(x) && (!q || `${x.repoName}#${x.number} ${x.title} ${x.author} ${x.head} ${x.labels.map(l => l.name).join(' ')}`.toLowerCase().includes(q)));
+}
+function prFilters() {
+  if (!prsHere()) return '';
+  const opts = (k, val, name, tip, head) => {
+    const n = new Map();
+    for (const x of prs.prs) if (prOpen(x) === (ui.prState === 'open') && prPass(x, k)) n.set(val(x), (n.get(val(x)) || 0) + 1);
+    for (const v of ui.f[k]) if (!n.has(v)) n.set(v, 0);
+    return [...n.keys()].sort((a, b) => n.get(b) - n.get(a) || a.localeCompare(b)).map(id => ({ id, c: n.get(id), name: name(id), tip: tip ? id : '', head: head(id) }));
+  };
+  const nRepos = new Set(prs.prs.map(x => x.repo)).size;
+  const nf = ui.f.repo.length + ui.f.prby.length;
+  const cnt = open => prs.prs.filter(x => prOpen(x) === open && prPass(x)).length;
+  const seg = `<span class="seg prst"><span class="${ui.prState === 'open' ? 'on' : ''}" data-prst="open" title="Pull requests abiertos">Abiertos <b>${cnt(true)}</b></span><span class="${ui.prState === 'closed' ? 'on' : ''}" data-prst="closed" title="Fusionados o cerrados sin fusionar (los más recientes)">Cerrados <b>${cnt(false)}</b></span></span>`;
+  return seg + (nRepos > 1 || ui.f.repo.length ? fButton('repo', 'Repositorio', opts('repo', x => x.repo || 'none', repoName, true, () => '<span class="dim mono">⌥</span>'), ui.f.repo, o => ui.f.repo.includes(o.id)) : '')
+    + fButton('prby', 'Autor', opts('prby', x => x.author || 'none', a => a === data.me.id ? `${a} (yo)` : a, false, a => `<span class="who sm">${esc(initials(a))}</span>`), ui.f.prby, o => ui.f.prby.includes(o.id))
+    + (nf ? `<span class="lnk fclear" data-fclear="repo" title="Quitar los filtros de pull requests" data-also="prby">Limpiar (${nf})</span>` : '');
+}
+const CHECKS = { ok: ['✓', 'var(--ok)', 'Checks en verde'], fail: ['✕', 'var(--bad)', 'Algún check falló'], run: ['●', 'var(--warn)', 'Checks corriendo'] };
+function prRow(x) {
+  const num = v => Number(v) || 0;  // números siempre como número: nada de texto colado
+  const ck = CHECKS[x.checks];
+  // Mismas columnas que la lista de issues: checks · identificador · título · chips · rama · fecha · autor
+  const one = !prsHere() || new Set(prs.prs.map(y => y.repo)).size < 2;
+  const id = `${one ? '' : repoName(x.repo)}#${num(x.number)}`;
+  const iss = i => { const m = /^(.*)#(\d+)$/.exec(i.id) || []; return (m[1] && m[1] !== x.repoName ? repoName('o/' + m[1]) : '') + '#' + (m[2] || ''); };
+  const who = x.reviewers.length ? x.reviewers.map(r => x.approvedBy.includes(r) ? `${r} ✓` : r).join(', ') : '';
+  const when = prOpen(x) ? x.updatedAt : x.closedAt || x.updatedAt;
+  const whenTip = prOpen(x) ? 'Última actualización' : x.state === 'merged' ? 'Fusionado' : 'Cerrado';
+  return `<div class="lrow prrow${ui.openId === x.id ? ' sel' : ''}" data-open="${esc(x.id)}" title="Clic para ver el detalle: descripción, commits e issues que cierra">
+    <span class="ck" style="color:${ck ? ck[1] : 'var(--dim)'}" title="${ck ? ck[2] : 'Sin checks'}">${ck ? ck[0] : '–'}</span>
+    <span class="dim mono" title="${esc(x.repo)}#${num(x.number)}">${esc(id)}</span>
+    <span class="name"><span class="ttl">${esc(x.title)}</span></span>
+    <span class="labs">${x.conflict ? tchip('conflicto', 'var(--bad)', 'Tiene conflictos con la rama base') : ''}${x.issues.slice(0, 2).map(i => `<span class="lab lnkc" data-url="${esc(i.url)}" title="Cierra ${esc(i.id)}: ${esc(i.title)} · clic para abrirlo"><span class="ln">↳ ${esc(iss(i))}</span></span>`).join('')}${x.labels.slice(0, 2).map(labChip).join('')}${who ? tchip(who, '', `Revisores: ${who}`) : ''}<span class="lab diff" title="${num(x.files)} archivos cambiados"><span class="ln"><span style="color:var(--ok)">+${num(x.add)}</span> <span style="color:var(--bad)">−${num(x.del)}</span></span></span></span>
+    <span class="dim proj1 mono" title="Rama ${esc(x.head)} → ${esc(x.base)}">${esc(x.head)}</span>
+    <span class="due" title="${whenTip} ${esc(ago(when))}: ${esc(new Date(when).toLocaleString('es-CL'))}">${esc(ago(when).replace('hace ', ''))}</span>
+    ${avatar({ name: x.author }, `Autor: ${x.author}`)}</div>`;
+}
+
+function prsView() {
+  if (!prs || prs.which !== data.current) return `<p class="dim pad">Leyendo los pull requests…</p>`;
+  if (prs.error) return `<p class="pad" style="color:var(--bad)">No pude leer los pull requests: ${esc(prs.error)}</p>`;
+  if (prs.repos && !prs.repos.length) return `<p class="dim pad">Este Project no tiene issues de ningún repositorio todavía.</p>`;
+  const list = prsShown();
+  const open = ui.prState === 'open', some = prs.prs.some(x => prOpen(x) === open);
+  if (!list.length) return `<p class="dim pad">${some ? 'Ningún pull request pasa los filtros.' : open ? 'No hay pull requests abiertos.' : 'No hay pull requests cerrados.'}</p>`;
+  const scope = prs.repos ? `de ${prs.repos.length} ${prs.repos.length === 1 ? 'repositorio' : 'repositorios'}` : 'en los que participas';
+  const loaded = prs.prs.filter(x => !prOpen(x)).length, tot = prs.total ? Number(prs.total.closed) || 0 : 0;
+  const note = open ? `Abiertos ${scope}, del más reciente al más antiguo.`
+    : `Cerrados ${scope}, del más reciente al más antiguo${tot > loaded ? ` · se muestran los ${loaded} más recientes de ${tot}` : ''}.`;
+  if (!open) list.sort((a, b) => String(b.closedAt || '').localeCompare(String(a.closedAt || '')));
+  return `<p class="dim prnote">${note}</p>` + (open ? PR_GROUPS : PR_CLOSED).map(([k, name, color]) => {
+    const g = list.filter(x => prGroup(x) === k);
+    if (!g.length) return '';
+    const folded = ui.lfold['pr:' + k] ?? false;
+    return `<div class="lgroup"><div class="lhead" data-lfold="pr:${k}" data-folded="${folded ? 1 : 0}">${arrow(!folded)}<span class="dot" style="background:${color};border-radius:50%"></span> <b>${name}</b> <span class="n">${g.length}</span></div>
+      ${folded ? '' : g.map(prRow).join('')}</div>`;
+  }).join('');
+}
+
 function paint() {
   const q = ui.q.trim().toLowerCase();
   const recent = Date.now() - 14 * 86400000;
@@ -673,7 +778,9 @@ function paint() {
   const stOpts = visible.map(({ c, list }) => ({ id: c.name, name: c.name, head: dot(c), c: list.length }));
   const stBtn = fButton('state', 'Estado', stOpts, [...ui.hidden], o => !ui.hidden.has(o.id));
   const has = (k, test) => baseAll.some(test) || (ui.f[k] || []).length;
-  const fbtns = [stBtn, ...['who', 'prio', 'typ', 'risk', 'lab', 'ms', 'pj', ...fldKeys].filter(k => (k !== 'ms' || canMs || ui.f.ms.length) && (k !== 'pj' || canPj)
+  const nRepos = new Set(baseAll.map(i => i.repo).filter(Boolean)).size;
+  setRepoPre([...baseAll.map(i => i.repo), ...(prsHere() ? prs.prs.map(x => x.repo) : [])]);
+  const fbtns = [stBtn, ...['repo', 'who', 'prio', 'typ', 'risk', 'lab', 'ms', 'pj', ...fldKeys].filter(k => (k !== 'repo' || P.name === 'GitHub' && (nRepos > 1 || ui.f.repo.length)) && (k !== 'ms' || canMs || ui.f.ms.length) && (k !== 'pj' || canPj)
       && (k !== 'typ' || has(k, i => i.type)) && (k !== 'risk' || has(k, i => i.risk)) && (k !== 'lab' || P.name !== 'GitHub' || has(k, i => i.labels?.nodes?.length)))
     .map(k => { const o = fOptions(k, baseAll, pr); return fButton(k, FILTERS[k].label, o, ui.f[k], x => ui.f[k].includes(x.id)); })].join('');
   const GBN = { state: 'estado', milestone: 'milestone', project: P.pj.toLowerCase() };
@@ -696,17 +803,17 @@ function paint() {
   const nf = nActive();
   const at = new Date(data.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
   app.innerHTML = `<div class="top"><h1>${P.name}</h1>${picker()}${copyName()}
-    <span class="seg"><span class="${ui.mode === 'board' ? 'on' : ''}" data-mode="board" title="Vista tablero">▦ Tablero</span><span class="${ui.mode === 'list' ? 'on' : ''}" data-mode="list" title="Vista lista">☰ Lista</span>${P.overview ? `<span class="${ui.mode === 'projects' ? 'on' : ''}" data-mode="projects" title="Proyectos y sus milestones">◆ Proyectos</span>` : ''}</span>
-    <span class="meta" title="${ui.mode === 'projects' ? '' : `${P.many[0].toUpperCase() + P.many.slice(1)} a la vista con los filtros puestos · `}cuenta conectada · última actualización">${ui.mode === 'projects' ? '' : `<b>${total}</b> ${total === 1 ? P.one : P.many} · `}${esc(data.me.name)} · ${at}</span>
+    <span class="seg"><span class="${ui.mode === 'board' ? 'on' : ''}" data-mode="board" title="Vista tablero">▦ Tablero</span><span class="${ui.mode === 'list' ? 'on' : ''}" data-mode="list" title="Vista lista">☰ Lista</span>${P.name === 'GitHub' ? `<span class="${ui.mode === 'prs' ? 'on' : ''}" data-mode="prs" title="Pull requests abiertos de los repos de este tablero">⇄ Pull requests</span>` : ''}${P.overview ? `<span class="${ui.mode === 'projects' ? 'on' : ''}" data-mode="projects" title="Proyectos y sus milestones">◆ Proyectos</span>` : ''}</span>
+    <span class="meta" title="${ui.mode === 'projects' ? '' : `${P.many[0].toUpperCase() + P.many.slice(1)} a la vista con los filtros puestos · `}cuenta conectada · última actualización">${ui.mode === 'projects' ? '' : ui.mode === 'prs' ? (prsHere() ? `<b>${prsShown().length}</b> PR ${ui.prState === 'open' ? 'abiertos' : 'cerrados'} · ` : '') : `<b>${total}</b> ${total === 1 ? P.one : P.many} · `}${esc(data.me.name)} · ${at}</span>
     <button id="ref" class="icon" title="Actualizar (también se actualiza solo mientras está a la vista)"><span>↻</span></button></div>
     ${ui.mode !== 'projects' && (pr || prog.total) ? `<div class="proj">${pr && pr.path ? `<span title="Dónde está en ClickUp">${esc(pr.path)}</span>` : ''}${pr && pr.lead ? `<span title="Líder del proyecto">líder: ${esc(pr.lead.name)}</span>` : ''}${pr && pr.teams ? `<span title="Equipos del proyecto">${(pr.teams.nodes || []).map(t => esc(t.key)).join(' · ')}</span>` : ''}
       ${progressHtml(prog, pr, nf)}
       ${pr && pr.targetDate ? `<span title="Fecha meta del proyecto">meta: ${esc(pr.targetDate)}</span>` : ''}
       ${pr ? `<span class="more push" data-url="${esc(pr.url)}" title="Abrir en ${P.name}, en el navegador">${openIn}</span>` : ''}</div>` : ''}
-    <div class="fbar"><span class="sbox"><svg viewBox="0 0 16 16" width="13" height="13"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="q" placeholder="${ui.mode === 'projects' ? 'Buscar proyectos…' : `Buscar ${P.many}…`}" value="${esc(ui.q)}"></span>
-      ${ui.mode === 'projects' ? '' : `<span class="fsep"></span>${fbtns}${nf ? `<span class="lnk fclear" id="fclearall" title="Quitar todos los filtros">Limpiar (${nf})</span>` : ''}`}
-      <span class="fright">${viewMenu}</span></div>
-    <div class="main">${ui.mode === 'projects' ? `<div class="list">${projectsView(q)}</div>` : ui.mode === 'list' ? `<div class="list">${lgroups || `<p class="dim pad">No hay ${P.many}.</p>`}</div>`
+    <div class="fbar"><span class="sbox"><svg viewBox="0 0 16 16" width="13" height="13"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="q" placeholder="${ui.mode === 'prs' ? 'Buscar pull requests…' : ui.mode === 'projects' ? 'Buscar proyectos…' : `Buscar ${P.many}…`}" value="${esc(ui.q)}"></span>
+      ${ui.mode === 'projects' ? '' : ui.mode === 'prs' ? `<span class="fsep"></span><span class="fgroup">${prFilters()}</span>` : `<span class="fsep"></span><span class="fgroup">${fbtns}${nf ? `<span class="lnk fclear" id="fclearall" title="Quitar todos los filtros">Limpiar (${nf})</span>` : ''}</span>`}
+      ${ui.mode === 'prs' ? '' : `<span class="fright">${viewMenu}</span>`}</div>
+    <div class="main">${ui.mode === 'prs' ? `<div class="list">${prsView()}</div>` : ui.mode === 'projects' ? `<div class="list">${projectsView(q)}</div>` : ui.mode === 'list' ? `<div class="list">${lgroups || `<p class="dim pad">No hay ${P.many}.</p>`}</div>`
       : `<div class="board">${cols || `<p class="dim pad">No hay ${P.many}.</p>`}</div>`}
     ${ui.openId ? `<aside class="detail" style="flex-basis:${ui.dw}px"><div class="grip" title="Arrastra para cambiar el ancho · doble clic vuelve al ancho normal"></div>${detailHtml}</aside>` : ''}</div>`;
   const pq = document.getElementById('pq');
@@ -797,6 +904,7 @@ function requestMove(id, column) {
   vscode.postMessage({ type: 'move', id, column });
 }
 // ── Copiar y descargar imágenes y adjuntos de una tarea ─────────────────────────────────────────────────────
+const IC_LINK = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2"/><path d="M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8"/></svg>';
 const IC_COPY = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>';
 const IC_DOWN = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M3 13.5h10"/></svg>';
 const fileName = (url, fallback = 'imagen') => { try { return decodeURIComponent(new URL(url).pathname.split('/').pop()) || fallback; } catch (_) { return fallback; } };
@@ -883,6 +991,7 @@ window.addEventListener('message', e => {
   if (m.type === 'projects' && data) { data.projects = m.projects; data.pending = m.pending; if (ui.pop === 'pick') render(); }
   if (m.type === 'data') {
     document.body.classList.remove('loading'); data = m; switching = false;
+    if (ui.mode === 'prs') askPRs();
     for (const [id, column] of localMoves) moveLocal(id, column);
     render(!!app.querySelector('.card, .lrow'));
     settle('board');
@@ -896,6 +1005,7 @@ window.addEventListener('message', e => {
       if (ui.openId === m.id) vscode.postMessage({ type: 'detail', id: m.id });
     }
   }
+  if (m.type === 'prs') { prs = m; if (data && ui.mode === 'prs') render(); }
   if (m.type === 'detail') settle('detail', m.error);
   if (m.type === 'detail' && ui.openId && (m.issue ? (m.issue.id === ui.openId || m.issue.identifier === ui.openId) : m.id === ui.openId)) {
     if (m.error && lastDetail) return;  // falló al releer: se conserva lo que ya estaba a la vista
@@ -930,7 +1040,7 @@ app.addEventListener('click', e => {
   if (t.closest('#ref')) return reload();
   // Filtros y menú Vista
   const fc = t.closest('[data-fclear]');
-  if (fc) { const k = fc.dataset.fclear; k === 'state' ? ui.hidden.clear() : ui.f[k] = []; save(); return render(); }
+  if (fc) { const k = fc.dataset.fclear; k === 'state' ? ui.hidden.clear() : ui.f[k] = []; if (fc.dataset.also) ui.f[fc.dataset.also] = []; save(); return render(); }
   if (t.closest('#fclearall')) { ui.f = { ...F0 }; ui.hidden.clear(); ui.pop = null; save(); return render(); }
   const ds = t.closest('[data-dst]');
   if (ds) { ui.pop = null; if (ds.dataset.dst !== (lastDetail && lastDetail.state.name)) return requestMove(ds.dataset.id, ds.dataset.dst); return render(); }
@@ -976,13 +1086,19 @@ app.addEventListener('click', e => {
     return render();
   }
   if (t.closest('#dclose')) { ui.openId = null; return render(); }
+  const pst = t.closest('[data-prst]');
+  if (pst) { ui.prState = pst.dataset.prst; save(); return render(); }
   const mode = t.closest('[data-mode]');
-  if (mode) { ui.mode = mode.dataset.mode; save(); return render(); }
+  if (mode) { ui.mode = mode.dataset.mode; save(); if (ui.mode === 'prs') askPRs(); return render(); }
   const lf = t.closest('[data-lfold]');
   if (lf) { const n = lf.dataset.lfold; ui.lfold[n] = lf.dataset.folded !== '1'; save(); return render(); }
   const cp = t.closest('[data-copy]');
   if (cp && cp.dataset.copy) {
     if (cp.dataset.ok) toast('✓ ' + cp.dataset.ok);
+    if (cp.dataset.flash && !cp.classList.contains('done')) {  // el propio botón confirma: «✓ Copiado» un momento
+      const was = cp.innerHTML; cp.classList.add('done'); cp.innerHTML = `<span>✓ ${esc(cp.dataset.flash)}</span>`;
+      setTimeout(() => { if (cp.isConnected) { cp.innerHTML = was; cp.classList.remove('done'); } }, 1600);
+    }
     return vscode.postMessage({ type: 'copy', text: cp.dataset.copy });
   }
   if (t.closest('select')) return;
@@ -1000,7 +1116,7 @@ app.addEventListener('click', e => {
   const im = t.closest('[data-img]');
   if (im) return viewer(im.dataset.img);
   const op = t.closest('[data-open]');
-  if (op) return openDetail(op.dataset.open);
+  if (op && !t.closest('[data-url]')) return openDetail(op.dataset.open);
   const sb = t.closest('[data-sortbtn]');
   if (sb) { ui.sortOpen = ui.sortOpen === sb.dataset.sortbtn ? null : sb.dataset.sortbtn; return render(); }
   const so = t.closest('[data-sort]');
@@ -1153,7 +1269,7 @@ function switchTo(id, name) {
 // El cuerpo del esqueleto, con la forma de la vista elegida: columnas, filas por grupo o tarjetas de proyecto
 function skBody() {
   const i = (w, cls = '') => `<i${cls ? ` class="${cls}"` : ''} style="width:${w}"></i>`, W = [62, 44, 71, 53, 38, 66];
-  if (ui.mode === 'list') return `<div class="list">${[5, 4, 6].map((n, g) => `<div class="lgroup"><div class="lhead">${i('110px')}</div>${W.slice(0, n).map((w, k) =>
+  if (ui.mode === 'list' || ui.mode === 'prs') return `<div class="list">${[5, 4, 6].map((n, g) => `<div class="lgroup"><div class="lhead">${i('110px')}</div>${W.slice(0, n).map((w, k) =>
     `<div class="lrow skr">${i('18px')}${i('60px')}${i(W[(k + g) % 6] + '%')}${i('90px')}${i('80px')}${i('54px')}${i('20px', 'av')}</div>`).join('')}</div>`).join('')}</div>`;
   if (ui.mode === 'projects') return `<div class="list"><div class="pgrid">${[3, 2, 4, 2, 3, 3].map((n, k) => `<div class="pcard skp">${i(W[k] + '%', 'h')}${i('80%', 's')}${W.slice(0, n).map(w => i(w + 20 + '%', 's')).join('')}</div>`).join('')}</div></div>`;
   const card = w => `<div class="skc">${i(w + '%')}${i(w - 25 + '%')}<i class="s"></i></div>`;

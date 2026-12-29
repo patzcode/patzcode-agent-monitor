@@ -126,15 +126,48 @@ def spark(vals):
 
 # ── Lectura incremental de transcripciones ──────────────────────────────────────────────────
 class FileStat:
-    __slots__ = ("offset", "cost", "today", "tok", "tin", "out", "msgs", "first", "last", "models")
+    __slots__ = ("offset", "cost", "today", "tok", "tin", "out", "msgs", "first", "last", "models",
+                 "inp", "cw", "cr", "ctx", "model", "tools", "tids", "sh")
     def __init__(self):
         self.offset = 0; self.cost = self.today = 0.0; self.tok = self.tin = self.out = self.msgs = 0
         self.first = self.last = None; self.models = {}
+        # para el detalle de una sesión: entrada sin caché, caché escrita y leída, contexto de la última respuesta,
+        # su modelo y cuántas veces usó cada herramienta (por id de uso: un mensaje ocupa varias líneas)
+        self.inp = self.cw = self.cr = self.ctx = 0; self.model = ""; self.tools = {}; self.tids = set(); self.sh = {}
 
 _files, _seen, _days, _tok_today = {}, set(), {}, {}
 _today = None
 _seen_tools, _days_tok, _days_skill, _days_mcp = set(), {}, {}, {}  # uso por día: tokens, skills y conectores
 _days_n = {}  # por día: [respuestas, tokens de salida]
+_days_sh = {}  # por día: programas lanzados por la terminal (gh, git, curl…), para ver qué se hace por shell y no por conector
+
+SHELL_TOOLS = ("Bash", "PowerShell")
+_SH_SPLIT = re.compile(r"&&|\|\||[;|\n(){}]|\$\(|`")
+_SH_SKIP = {"cd", "export", "set", "unset", "true", "false", "fi", "done", "for", "while", "in", "case", "esac", "local", "return",
+            "exit", "source", ".", "echo", "printf", "sleep", "wait", "read", "test", "[", "[[", "]]", "]", "elif", "until", "function", "pushd", "popd"}
+# envuelven a otro comando: cuenta el que va detrás (timeout 30 gh … → gh)
+_SH_WRAP = {"sudo", "env", "time", "timeout", "nice", "nohup", "exec", "command", "builtin", "stdbuf", "then", "else", "do", "if", "!"}
+
+_SH_HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?^\s*\1\s*$", re.S | re.M)
+# leer, buscar y recortar texto: lo que haría la herramienta Read o Grep; se cuentan juntas para que no tapen al resto
+SH_BASIC = {"grep", "rg", "head", "tail", "sed", "cat", "wc", "sort", "uniq", "cut", "tr", "awk", "ls", "find", "xargs", "tee",
+            "diff", "stat", "file", "less", "more", "basename", "dirname", "realpath", "readlink", "column", "nl", "fd"}
+SH_BASIC_NAME = "leer o buscar texto"
+
+def shell_progs(cmd):
+    """Programas que lanza un comando de terminal: «cd x && gh pr list | head» → {gh, head}. Sin variables,
+    redirecciones ni lo básico del shell (cd, echo, export…); de una ruta queda el nombre (./instalar.sh → instalar.sh)."""
+    out = set(); cmd = str(cmd or "")[:8000]
+    cmd = _SH_HEREDOC.sub("", cmd)  # el cuerpo de un heredoc es texto, no comandos
+    cmd = re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", "''", cmd, flags=re.S)  # ni lo que va entre comillas (python -c "…")
+    for seg in _SH_SPLIT.split(cmd):
+        for w in seg.split():
+            if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w) or w.startswith(("-", ">", "<", "2>", "&", "$", "\"", "'", "#")): continue
+            w = w.rsplit("/", 1)[-1].lower()
+            if w in _SH_WRAP or re.match(r"^\d+[smhd]?$", w): continue
+            if w and w not in _SH_SKIP and re.match(r"^[a-z0-9][a-z0-9._+-]{0,30}$", w): out.add(SH_BASIC_NAME if w in SH_BASIC else w)
+            break
+    return out
 
 def mcp_server(name):
     """mcp__claude_ai_Claude_Docs__read → «Claude Docs»; mcp__plugin_mi-plugin_mi-servidor__x → «mi-servidor»."""
@@ -179,8 +212,18 @@ def scan(path, today_start):
                 msg = d.get("message") if isinstance(d.get("message"), dict) else {}
                 if d.get("type") == "assistant" and isinstance(msg.get("content"), list):
                     for blk in msg["content"]:  # un mensaje ocupa varias líneas, una por herramienta: se cuenta por id de uso
-                        if not isinstance(blk, dict) or blk.get("type") != "tool_use" or blk.get("id") in _seen_tools: continue
+                        if not isinstance(blk, dict) or blk.get("type") != "tool_use": continue
                         nm = blk.get("name") or ""
+                        progs = shell_progs((blk.get("input") or {}).get("command")) if nm in SHELL_TOOLS and isinstance(blk.get("input"), dict) else ()
+                        if blk.get("id") not in st.tids:
+                            st.tids.add(blk.get("id")); st.tools[nm] = st.tools.get(nm, 0) + 1
+                            for pg in progs: st.sh[pg] = st.sh.get(pg, 0) + 1
+                        if blk.get("id") in _seen_tools: continue
+                        if progs:
+                            _seen_tools.add(blk.get("id"))
+                            dd2 = _days_sh.setdefault(datetime.fromtimestamp(t).date(), {})
+                            for pg in progs: dd2[pg] = dd2.get(pg, 0) + 1
+                            continue
                         if nm == "Skill" and isinstance(blk.get("input"), dict) and blk["input"].get("skill"):
                             key2, bucket = str(blk["input"]["skill"]), _days_skill
                         elif nm.startswith("mcp__"):
@@ -198,6 +241,8 @@ def scan(path, today_start):
                 st.cost += c; st.msgs += 1; st.out += u.get("output_tokens", 0)
                 tin = u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
                 st.tin += tin; st.tok += tin + u.get("output_tokens", 0)
+                st.inp += u.get("input_tokens", 0); st.cw += u.get("cache_creation_input_tokens", 0); st.cr += u.get("cache_read_input_tokens", 0)
+                if not d.get("isSidechain"): st.ctx, st.model = tin, msg["model"]
                 model = msg["model"].replace("claude-", "")
                 st.models[model] = st.models.get(model, 0) + c
                 day = datetime.fromtimestamp(t).date()
@@ -219,7 +264,7 @@ def refresh_usage(force_paths=()):
     today = datetime.now().date()
     if today != _today:  # nuevo día: se recalcula todo
         _files.clear(); _seen.clear(); _days.clear(); _tok_today.clear(); _today = today
-        _seen_tools.clear(); _days_tok.clear(); _days_n.clear(); _days_skill.clear(); _days_mcp.clear()
+        _seen_tools.clear(); _days_tok.clear(); _days_n.clear(); _days_skill.clear(); _days_mcp.clear(); _days_sh.clear()
     today_start = datetime.combine(today, datetime.min.time()).timestamp()
     # todas las transcripciones (Claude Code borra las de más de 30 días): después solo se lee lo nuevo de cada una
     paths = set(force_paths) | set(glob.glob(f"{PROJECTS}/*/*.jsonl") + glob.glob(f"{PROJECTS}/*/*/subagents/*.jsonl"))
@@ -239,10 +284,10 @@ def history():
         try: _hist = json.load(open(HISTORY, encoding="utf-8"))
         except (OSError, ValueError): _hist = {}
     days = dict(_hist)
-    for day in set(_days_tok) | set(_days_skill) | set(_days_mcp) | set(_days):
+    for day in set(_days_tok) | set(_days_skill) | set(_days_mcp) | set(_days_sh) | set(_days):
         k = day.isoformat()
         cur = {"tok": _days_tok.get(day, 0), "cost": round(sum(_days.get(day, {}).values()), 4),
-               "skills": _days_skill.get(day, {}), "mcp": _days_mcp.get(day, {})}
+               "skills": _days_skill.get(day, {}), "mcp": _days_mcp.get(day, {}), "sh": _days_sh.get(day, {})}
         if k not in days or cur["tok"] >= days[k].get("tok", 0): days[k] = {**cur, **({"ag": days[k]["ag"]} if days.get(k, {}).get("ag") else {})}
     for day, per in _ag_days.items():  # otros agentes: por agente vale el que tenga más tokens (lo guardado o lo leído)
         k = day.isoformat(); e = days.setdefault(k, {"tok": 0, "cost": 0, "skills": {}, "mcp": {}}); ag = dict(e.get("ag") or {})
@@ -264,7 +309,7 @@ def save_history(every=300):
     except OSError: pass
 
 def usage_top(days, kind, n_days, limit=8):
-    """Más usados en los últimos n_days (kind: skills o mcp)."""
+    """Más usados en los últimos n_days (kind: skills, mcp o sh)."""
     since = (datetime.now().date() - timedelta(days=n_days - 1)).isoformat(); tot = {}
     for k, v in days.items():
         if k >= since:
@@ -1078,7 +1123,8 @@ def view_usage(data, W, _=None):
         line = "".join(("  " if c is None else f"{HEAT[heat_level(c[1], cuts)]}■ ") for c in (col[d] for col in cols))
         rows.append((None, f"  {DIM}{DIAS[d]:<4}{R}{line}{R}", None))
     rows.append((None, f"      {DIM}menos {''.join(f'{h}■ ' for h in HEAT)}{DIM}más{R}   {FAINT}la historia se guarda en {short_path(HISTORY)}{R}", None))
-    for kind, title, color in (("skills", "Skills más usadas", PURPLE), ("mcp", "Conectores más usados", BLUE)):
+    for kind, title, color in (("skills", "Skills más usadas", PURPLE), ("mcp", "Conectores más usados", BLUE),
+                               ("sh", "Programas por terminal", ORANGE)):
         top30 = usage_top(days, kind, 30, 10); top7 = dict(usage_top(days, kind, 7, 100))
         rows.append((None, "", None))
         rows.append(section(f"{title} · 30 días", color, W, "usos en 7 días · 30 días"))
@@ -1231,6 +1277,49 @@ def agent_block(rows, title, color, agents, all_agents, W, key=None, note="", gr
             if i: rows.append((None, "", None))
             rows.append(group_line(k, ags, W, now))
         agent_list(rows, ags, all_agents, W, hide_task=k or None, inset=inset)
+
+TOOL_KIND = {"Bash": "Terminal", "BashOutput": "Terminal", "KillShell": "Terminal", "PowerShell": "Terminal", "Monitor": "Terminal",
+             "Read": "Archivos", "Edit": "Archivos", "Write": "Archivos", "MultiEdit": "Archivos", "Glob": "Archivos", "Grep": "Archivos",
+             "NotebookEdit": "Archivos", "LS": "Archivos", "Skill": "Skills", "Agent": "Subagentes", "Task": "Subagentes",
+             "SendMessage": "Subagentes", "WebFetch": "Web", "WebSearch": "Web"}
+
+def tool_kind(name): return "Conectores" if name.startswith("mcp__") else TOOL_KIND.get(name, "Otras")
+
+def session_detail(x):
+    """Detalle de una sesión para la extensión: contexto, tokens, costo y herramientas (solo cifras y nombres;
+    nunca el texto de los mensajes). El contexto exacto viene de la barra de estado si está conectada."""
+    st = _files.get(x["_file"]) if x.get("_file") else None
+    subs = [a["_stat"] for a in x["_agents"] if a.get("_stat")]
+    def tok(fs): return [fs.inp, fs.out, fs.cw, fs.cr, round(fs.cost, 4), fs.msgs] if fs else [0, 0, 0, 0, 0, 0]
+    sub = [sum(v) for v in zip(*[tok(f) for f in subs])] if subs else [0, 0, 0, 0, 0, 0]
+    tools, sh = {}, {}
+    for fs in ([st] if st else []) + subs:
+        for k, v in fs.tools.items(): tools[k] = tools.get(k, 0) + v
+        for k, v in fs.sh.items(): sh[k] = sh.get(k, 0) + v
+    kinds, mcp, skills = {}, {}, {}
+    for k, v in tools.items():
+        kd = tool_kind(k); kinds[kd] = kinds.get(kd, 0) + v
+        if kd == "Conectores": mcp[mcp_server(k)] = mcp.get(mcp_server(k), 0) + v
+    top = lambda d, n: sorted(d.items(), key=lambda i: -i[1])[:n]
+    out = {"tok": tok(st), "sub": sub, "n_sub": len(subs), "tools": top(tools, 14), "kinds": top(kinds, 9), "mcp": top(mcp, 8), "sh": top(sh, 10),
+           "model": (st.model if st else "").replace("claude-", ""), "ctx": st.ctx if st else 0, "exact": False}
+    try:
+        f = os.path.join(STATUS_DIR, f"{x['sessionId']}.json")
+        with open(f, encoding="utf-8") as h: sl = json.load(h)
+        cw = sl.get("context_window") or {}; cu = cw.get("current_usage") or {}
+        if cw.get("context_window_size"):
+            used = sum(cu.get(k, 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+            out.update(ctx=used or out["ctx"], size=cw["context_window_size"], pct=cw.get("used_percentage"), exact=True, age=int(time.time() - os.path.getmtime(f)))
+        m = sl.get("model") or {}; c = sl.get("cost") or {}
+        if m.get("display_name"): out["model_name"] = m["display_name"]
+        if sl.get("effort"): out["effort"] = sl["effort"] if isinstance(sl["effort"], str) else (sl["effort"] or {}).get("level")
+        if c.get("total_lines_added") is not None: out["lines"] = [c.get("total_lines_added", 0), c.get("total_lines_removed", 0)]
+        if c.get("total_api_duration_ms"): out["api_s"] = round(c["total_api_duration_ms"] / 1000)
+    except (OSError, ValueError, TypeError, AttributeError): pass
+    if not out.get("size"):  # sin la barra de estado: estimado con la última respuesta y la ventana estándar
+        out["size"] = 1_000_000 if "[1m]" in (x.get("_argv_model") or "") or out["ctx"] > 200_000 else 200_000
+        out["pct"] = round(out["ctx"] * 100 / out["size"]) if out["ctx"] else None
+    return out
 
 def status_text(s):
     col, ico, txt = STATUS.get(s.get("status"), (DIM, "○", s.get("status", "?")))
@@ -1730,7 +1819,8 @@ def snapshot(data):
                     "version": x.get("_version", ""), "resume": f"claude --resume {x['sessionId']}", "herdr": herdr_of(x["sessionId"]),
                     "pid": x["_proc"].pid, "argv": proc_argv(x["_proc"]), "quiet_s": int(quiet),
                     "agents": [{"id": a["_id"], "type": a.get("agentType", "?"), "desc": a.get("description", ""), "state": a["_state"],
-                                "cost": a["_cost"]} for a in x["_agents"] if a["_state"] in ("corriendo", "esperando shell")]})
+                                "cost": a["_cost"]} for a in x["_agents"] if a["_state"] in ("corriendo", "esperando shell")],
+                    "detail": session_detail(x)})
     devs = tailnet()
     return {
         "t": now,
@@ -1792,7 +1882,8 @@ def usage_snapshot():
             "cost": {k: round(v.get("cost", 0), 4) for k, v in days.items() if v.get("cost")},
             "models": {"7": by_model(7), "30": by_model(30)},
             "skills": [[n, c, dict(usage_top(days, "skills", 7, 100)).get(n, 0)] for n, c in usage_top(days, "skills", 30, 8)],
-            "mcp": [[n, c, dict(usage_top(days, "mcp", 7, 100)).get(n, 0)] for n, c in usage_top(days, "mcp", 30, 8)]}
+            "mcp": [[n, c, dict(usage_top(days, "mcp", 7, 100)).get(n, 0)] for n, c in usage_top(days, "mcp", 30, 8)],
+            "sh": [[n, c, dict(usage_top(days, "sh", 7, 100)).get(n, 0)] for n, c in usage_top(days, "sh", 30, 8)]}
 
 def _stdin_lines():
     """Lee stdin en un hilo y entrega las líneas por una cola (select sobre stdin no anda en Windows). None = cerrado."""

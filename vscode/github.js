@@ -238,6 +238,11 @@ function columns(issues, states) {
 
 // Imágenes subidas a GitHub (user-attachments): en repos privados el markdown trae un enlace que exige sesión, pero
 // el HTML ya renderizado trae la misma imagen con un enlace firmado. Se cambia una por otra (el token no se usa).
+// Imágenes con ruta relativa al repo (![](assets/x.png)): se completan con la rama del PR (o la por defecto) para pedirlas por la API
+function relImages(md, repo, ref) {
+  if (!md || !repo) return md || '';
+  return md.replace(/(!\[[^\]]*\]\()(?![a-z]+:|#|\/\/)\.?\/?([^)\s]+)/gi, (all, pre, path) => `${pre}https://github.com/${repo}/blob/${ref || 'HEAD'}/${path}`);
+}
 function signImages(md, html) {
   if (!md || !html) return md || '';
   const signed = new Map();
@@ -286,6 +291,7 @@ async function detail(id) {
       subIssues(first: 50) { nodes { id number title state assignees(first: 1) { nodes { login name } } } }
       comments(last: 50) { nodes { author { login } body bodyHTML createdAt } } }
     ... on PullRequest { id number title url state body bodyHTML createdAt updatedAt closedAt headRefName author { login } repository { name nameWithOwner url } ${DEV_ON_PR}
+      files(first: 100) { totalCount nodes { path additions deletions changeType } }
       assignees(first: 10) { nodes { login name } } labels(first: 20) { nodes { name color } } milestone { id title dueOn }
       comments(last: 50) { nodes { author { login } body bodyHTML createdAt } } } } }`, { id: cid });
   const c = d.node;
@@ -296,8 +302,9 @@ async function detail(id) {
   const parent = c.parent ? byContent.get(c.parent.id) : null;
   const as = ((c.assignees && c.assignees.nodes) || []).map(user);
   return {
-    ...it, description: signImages(c.body || '', c.bodyHTML), priorityLabel: ({ 1: 'Urgente', 2: 'Alta', 3: 'Media', 4: 'Baja' })[it.priority] || 'Sin prioridad',
+    ...it, description: relImages(signImages(c.body || '', c.bodyHTML), c.repository && c.repository.nameWithOwner, c.headRefName), priorityLabel: ({ 1: 'Urgente', 2: 'Alta', 3: 'Media', 4: 'Baja' })[it.priority] || 'Sin prioridad',
     startedAt: null, branchName: c.headRefName || '', cycle: null,
+    prFiles: c.files ? { total: c.files.totalCount || 0, url: `${c.url}/files`, nodes: (c.files.nodes || []).filter(Boolean).map(f => ({ path: f.path, add: f.additions || 0, del: f.deletions || 0, kind: f.changeType })) } : null,
     assignee: as.length ? { name: as.map(a => a.name).join(', ') } : null,
     creator: user(c.author || c.creator),
     project: it.project ? { name: it.project.name, url: (base && (base.projects.find(p => p.id === it.project.id) || {}).url) || (c.repository && c.repository.url) || it.url } : null,
@@ -315,10 +322,38 @@ async function detail(id) {
 
 // Imágenes de descripciones y comentarios: se descargan sin el token (las de GitHub van firmadas o son públicas)
 const imgs = new Map();
+// Imagen guardada en un repo (github.com/o/r/blob/<rama>/<ruta>?raw=true o raw.githubusercontent.com/o/r/<rama>/<ruta>): en un repo
+// privado esa dirección pide sesión. Se pide por la API de contenidos con el token (solo a api.github.com). La rama puede
+// tener «/», así que se prueban los cortes posibles; si la rama ya se borró (PR fusionado), la rama por defecto.
+const IMG_EXT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
+async function repoImage(url) {
+  const u = new URL(url);
+  const m = u.hostname === 'github.com' ? /^\/([^/]+)\/([^/]+)\/(?:blob|raw)\/(.+)$/.exec(u.pathname)
+    : u.hostname === 'raw.githubusercontent.com' ? /^\/([^/]+)\/([^/]+)\/(.+)$/.exec(u.pathname) : null;
+  if (!m) return null;
+  const [, owner, repo, rest] = m, segs = rest.split('/').map(decodeURIComponent);
+  const type = IMG_EXT[(segs[segs.length - 1].split('.').pop() || '').toLowerCase()];
+  if (!type || segs.length < 2) return '';
+  const key = await ctx.secrets.get(KEY);
+  if (!key) return '';
+  const get = async (path, ref) => {
+    const api = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`;
+    const res = await fetch(api, { headers: { Authorization: `bearer ${key}`, Accept: 'application/vnd.github.raw', 'User-Agent': 'panel-360' } });
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > 8 * 1024 * 1024) return '';
+    return `data:${type};base64,${buf.toString('base64')}`;
+  };
+  for (let k = 1; k < segs.length && k <= 4; k++) { const r = await get(segs.slice(k).join('/'), segs.slice(0, k).join('/')); if (r != null) return r; }
+  for (let k = 1; k < segs.length && k <= 4; k++) { const r = await get(segs.slice(k).join('/'), ''); if (r != null) return r; }
+  return '';
+}
 async function image(url) {
   if (imgs.has(url)) return imgs.get(url);
   let data = '';
   try {
+    const fromRepo = await repoImage(url);
+    if (fromRepo != null) { imgs.set(url, fromRepo); return fromRepo; }
     if (new URL(url).protocol !== 'https:') throw new Error('solo https');
     const res = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': 'panel-360' } });
     const type0 = (res.headers.get('content-type') || '').split(';')[0].trim();
@@ -335,6 +370,56 @@ async function image(url) {
   if (imgs.size > 200) imgs.clear();
   imgs.set(url, data);
   return data;
+}
+
+// Pull requests abiertos de los repos del tablero (o, en «Mis issues», los que te involucran). Solo lectura.
+const PR_F = `id number title url state isDraft createdAt updatedAt closedAt mergedAt author { login } headRefName baseRefName additions deletions changedFiles
+  reviewDecision mergeable repository { name nameWithOwner } comments { totalCount }
+  assignees(first: 5) { nodes { login name } } labels(first: 10) { nodes { name color } }
+  reviewRequests(first: 6) { nodes { requestedReviewer { __typename ... on User { login } ... on Team { name } } } }
+  latestReviews(first: 6) { nodes { author { login } state } }
+  commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+  closingIssuesReferences(first: 5) { nodes { number title url repository { name } } }`;
+const REVIEW = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes', REVIEW_REQUIRED: 'pending' };
+function prOf(c) {
+  const nodes = x => ((x && x.nodes) || []).filter(Boolean);
+  const roll = nodes(c.commits)[0];
+  const st = roll && roll.commit && roll.commit.statusCheckRollup ? roll.commit.statusCheckRollup.state : '';
+  return {
+    id: c.id, number: c.number, title: c.title, url: c.url, repo: c.repository ? c.repository.nameWithOwner : '', repoName: c.repository ? c.repository.name : '',
+    state: c.state === 'MERGED' ? 'merged' : c.state === 'CLOSED' ? 'closed' : 'open', closedAt: c.mergedAt || c.closedAt || null,
+    draft: !!c.isDraft, createdAt: c.createdAt, updatedAt: c.updatedAt, author: c.author ? c.author.login : '',
+    head: c.headRefName, base: c.baseRefName, add: c.additions || 0, del: c.deletions || 0, files: c.changedFiles || 0,
+    review: c.isDraft ? 'draft' : REVIEW[c.reviewDecision] || 'none', conflict: c.mergeable === 'CONFLICTING',
+    checks: { SUCCESS: 'ok', FAILURE: 'fail', ERROR: 'fail', PENDING: 'run', EXPECTED: 'run' }[st] || '',
+    comments: (c.comments && c.comments.totalCount) || 0,
+    assignees: nodes(c.assignees).map(user),
+    labels: nodes(c.labels).map(l => ({ name: l.name, color: '#' + (l.color || '8b949e') })),
+    reviewers: [...new Set([...nodes(c.reviewRequests).map(r => r.requestedReviewer && (r.requestedReviewer.login || r.requestedReviewer.name)),
+      ...nodes(c.latestReviews).map(r => r.author && r.author.login)].filter(Boolean))],
+    approvedBy: nodes(c.latestReviews).filter(r => r.state === 'APPROVED' && r.author).map(r => r.author.login),
+    issues: nodes(c.closingIssuesReferences).map(i => ({ id: `${i.repository ? i.repository.name : ''}#${i.number}`, title: i.title, url: i.url })),
+  };
+}
+// Abiertos (hasta 50 por repo) y los cerrados más recientes (fusionados o no, hasta 30 por repo), con los totales de GitHub
+async function loadPRs(which) {
+  const ORD = 'orderBy: { field: UPDATED_AT, direction: DESC }';
+  if (which === 'mine') {
+    const S = q => `search(query: ${JSON.stringify(q)}, type: ISSUE, first: 50) { issueCount nodes { __typename ... on PullRequest { ${PR_F} } } }`;
+    const d = await gql(`query { o: ${S('is:pr is:open archived:false involves:@me sort:updated-desc')} c: ${S('is:pr is:closed archived:false involves:@me sort:updated-desc')} }`);
+    return { prs: [...d.o.nodes, ...d.c.nodes].filter(n => n && n.id).map(prOf), repos: null, total: { open: d.o.issueCount, closed: d.c.issueCount } };
+  }
+  const repos = [...new Set(lastIssues.map(i => i.repo).filter(Boolean))].slice(0, 20);
+  if (!repos.length) return { prs: [], repos: [], total: { open: 0, closed: 0 } };
+  const parts = repos.map((r, k) => { const [o, n] = r.split('/');
+    return `r${k}: repository(owner: ${JSON.stringify(o)}, name: ${JSON.stringify(n)}) {
+      o: pullRequests(states: OPEN, first: 50, ${ORD}) { totalCount nodes { ${PR_F} } }
+      c: pullRequests(states: [MERGED, CLOSED], first: 30, ${ORD}) { totalCount nodes { ${PR_F} } } }`; });
+  const d = await gql(`query { ${parts.join('\n')} }`);
+  const rs = repos.map((r, k) => d[`r${k}`]).filter(Boolean);
+  const nodes = x => ((x && x.nodes) || []).filter(Boolean);
+  return { prs: rs.flatMap(x => [...nodes(x.o), ...nodes(x.c)]).map(prOf), repos,
+    total: { open: rs.reduce((t, x) => t + x.o.totalCount, 0), closed: rs.reduce((t, x) => t + x.c.totalCount, 0) } };
 }
 
 function post(msg) { if (panel) panel.webview.postMessage(msg); }
@@ -473,6 +558,7 @@ function open() {
     if (m.type === 'move') move(m.id, m.column);
     if (m.type === 'images') for (const url of (m.urls || []).slice(0, 30)) image(url).then(data => post({ type: 'image', url, data }));
     if (m.type === 'download' && /^https:\/\//.test(m.url)) (async () => post({ type: 'download', id: m.id, name: m.name, ...await fileFetch(m.url, { 'User-Agent': 'panel-360' }) }))();
+    if (m.type === 'prs') { const w = current; loadPRs(w).then(r => post({ type: 'prs', which: w, ...r, at: Date.now() }), e => post({ type: 'prs', which: w, error: e.message })); }
     if (m.type === 'detail') detail(m.id).then(it => post({ type: 'detail', issue: it }), e => post({ type: 'detail', error: e.message, id: m.id }));
     if (m.type === 'open' && /^https:\/\//.test(m.url)) vscode.env.openExternal(vscode.Uri.parse(m.url));
     if (m.type === 'copy' && m.text) vscode.env.clipboard.writeText(m.text).then(() => vscode.window.setStatusBarMessage(`$(copy) Copiado: ${m.text}`, 2500));

@@ -115,7 +115,7 @@ function resumen(d) {
       <td class="nm"><b>${esc(x.name)}</b> ${tags}<div class="faint path">${esc(x.cwd)}</div></td>
       <td>${x.running || x.waiting_shell ? [x.running ? `<span class="ok">▶ ${esc(x.running)} corriendo</span>` : '', x.waiting_shell ? `<span class="warn" title="Terminaron su turno pero un comando suyo sigue vivo">◷ ${esc(x.waiting_shell)} esperando shell</span>` : ''].filter(Boolean).join('<br>') : x.today_n ? `<span class="dim">${esc(x.today_n)} hoy</span>` : '<span class="faint">—</span>'}${x.shells ? `<div class="faint">${esc(x.shells)} shell${x.shells === 1 ? '' : 's'} vivo${x.shells === 1 ? '' : 's'}</div>` : ''}</td>
       <td class="num amt">${d.partial ? '<span class="sk inl"></span>' : money(x.cost_today)}</td>
-      <td class="cpc"><span class="cp" data-act="copy" data-text="${esc(x.resume)}" title="Copiar: ${esc(x.resume)}">⧉</span></td></tr>`;
+      <td class="cpc"><span class="cp" data-act="detail" data-id="${esc(x.id)}" title="Detalle: contexto, tokens, costo y herramientas">ⓘ</span><span class="cp" data-act="copy" data-text="${esc(x.resume)}" title="Copiar: ${esc(x.resume)}">⧉</span></td></tr>`;
     for (const a of x.agents) rows += `<tr class="sub click" data-act="agent" data-id="${esc(a.id)}" data-name="${esc(a.type)}" title="${esc(a.desc)}">
       <td></td><td colspan="2">${a.state === 'esperando shell' ? '<span class="warn" title="Esperando un comando suyo en segundo plano">◷</span>' : '<span class="ok">▶</span>'} <span class="blue">${esc(a.type)}</span> <span class="dim">${esc(a.desc)}</span></td><td class="num dim">${money(a.cost)}</td><td></td></tr>`;
   }
@@ -341,13 +341,14 @@ function uso(d) {
   const filt = ags.length > 1 ? `<div class="seg"><button class="${agSel ? '' : 'on'}" data-ag="">Todos</button>${ags.map(a => `<button class="${agSel === a ? 'on' : ''}" data-ag="${esc(a.id)}">${esc(a.name)}</button>`).join('')}</div>` : '';
   const heat = card(`Tokens por día · último año${agSel ? ` · ${esc(agSel.name)}` : ''}`, `<div class="heatwrap"><div class="heat">${months}${grid}</div><div class="tip" hidden></div></div>
     <div class="legend"><span class="dim">${human(tot)} tokens en ${act} días${best ? ` · récord ${human(best[1])} el ${fromIso(best[0]).getDate()} ${MESES[fromIso(best[0]).getMonth()]}` : ''}</span><span class="r">menos ${[0, 1, 2, 3, 4].map(l => `<i class="h${l}"></i>`).join('')} más</span></div>`, { act: filt });
-  const top = (title, rows, cls) => {
-    if (!rows.length) return card(title, empty('Sin usos registrados.'));
+  const top = (title, rows, cls, note = '') => {
+    if (!rows.length) return card(title, empty('Sin usos registrados.'), { note });
     const mx = Math.max(...rows.map(r => r[1]));
     return card(title, `<div class="item hd"><span class="nmc"></span><span class="barg"></span><span class="num w70">7 días</span><span class="num w70">30 días</span></div>` + rows.map(([n, c30, c7]) =>
-      `<div class="item" title="${esc(n)}"><span class="nmc ell">${esc(n)}</span><span class="hbar barg ${esc(cls)}"><span style="width:${Math.max(2, c30 / mx * 100)}%"></span></span><span class="num dim w70">${esc(c7)}</span><b class="num w70">${esc(c30)}</b></div>`).join(''));
+      `<div class="item" title="${esc(n)}"><span class="nmc ell">${esc(n)}</span><span class="hbar barg ${esc(cls)}"><span style="width:${Math.max(2, c30 / mx * 100)}%"></span></span><span class="num dim w70">${esc(c7)}</span><b class="num w70">${esc(c30)}</b></div>`).join(''), { note });
   };
-  return heat + porAgente(u0) + `<div class="grid two">${top('Skills más usadas', u.skills, 'p')}${top('Conectores más usados', u.mcp, 'b')}</div>`;
+  return heat + porAgente(u0) + `<div class="grid two">${top('Skills más usadas', u.skills, 'p')}${top('Conectores más usados', u.mcp, 'b')}${top('Programas por terminal', u.sh || [], 'b',
+    '<span title="Lo que el agente lanzó por la terminal en vez de un conector o una skill. «leer o buscar texto» junta grep, sed, cat, head…">qué hizo por shell ⓘ</span>')}</div>`;
 }
 
 // Comparación entre agentes: tokens de 7 y 30 días, su parte del total y el costo cuando se conoce
@@ -423,6 +424,7 @@ app.addEventListener('click', e => {
   e.stopPropagation();
   const { act, id, name, text, pane } = a.dataset;
   if (act === 'copy') vscode.postMessage({ type: 'copy', text });
+  else if (act === 'detail') vscode.postMessage({ type: 'detail', id });
   else if (act === 'linearOpen') vscode.postMessage({ type: 'linearOpen', url: text });
   else if (act === 'clickupOpen') vscode.postMessage({ type: 'clickupOpen', url: text });
   else if (act === 'githubOpen') vscode.postMessage({ type: 'githubOpen', url: text });

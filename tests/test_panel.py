@@ -123,6 +123,45 @@ class Transcripciones(Carpeta):
         self.leer()
         self.assertEqual(panel._days_skill[HOY.date()], {"revisar": 1}); self.assertEqual(panel._days_mcp[HOY.date()], {"linear": 2})
 
+    def test_cuenta_programas_de_terminal(self):  # para ver qué se hace por shell y no por un conector o una skill
+        usa = lambda i, cmd: {"type": "tool_use", "id": i, "name": "Bash", "input": {"command": cmd}}
+        f = self.lineas(self.ruta("p", "a.jsonl"), [self.msg(1, contenido=[usa("t1", "cd ~/x && gh pr list | head -3"), usa("t2", "git status")]),
+                                                    self.msg(2, contenido=[usa("t2", "git status"), usa("t3", "python3 - <<'EOF'\nopen(p)\nEOF\ngh api x")])])
+        self.leer()
+        self.assertEqual(panel._days_sh[HOY.date()], {"gh": 2, panel.SH_BASIC_NAME: 1, "git": 1, "python3": 1})
+        st = panel._files[f]
+        self.assertEqual(st.tools, {"Bash": 3}); self.assertEqual(st.sh["gh"], 2)
+        self.assertEqual(panel.history()[HOY.date().isoformat()]["sh"]["gh"], 2)
+
+    def test_detalle_de_sesion(self):
+        usa = lambda i, nombre: {"type": "tool_use", "id": i, "name": nombre, "input": {}}
+        f = self.lineas(self.ruta("p", "s1.jsonl"), [self.msg(1, contenido=[usa("t1", "Read"), usa("t2", "mcp__claude_ai_Linear__list")]),
+                                                     self.msg(2, input_tokens=10, cache_read_input_tokens=1000, cache_creation_input_tokens=90, output_tokens=5)])
+        sub = self.lineas(self.ruta("p", "s1", "subagents", "a.jsonl"), [self.msg(3, contenido=[usa("t3", "Read")])])
+        self.leer()
+        self.parche(STATUS_DIR=os.path.join(self.dir, "sin-barra"))
+        x = {"sessionId": "s1", "_file": f, "_agents": [{"_stat": panel._files[sub]}]}
+        d = panel.session_detail(x)
+        self.assertEqual(d["tok"][:4], [M + 10, M + 5, 90, 1000]); self.assertEqual(d["sub"][:2], [M, M]); self.assertEqual(d["n_sub"], 1)
+        self.assertEqual(d["ctx"], 1100); self.assertEqual(d["size"], 200_000); self.assertFalse(d["exact"])  # sin barra de estado: estimado
+        self.assertEqual(dict(d["tools"]), {"Read": 2, "mcp__claude_ai_Linear__list": 1})
+        self.assertEqual(dict(d["kinds"]), {"Archivos": 2, "Conectores": 1}); self.assertEqual(d["mcp"], [("Linear", 1)])
+        os.makedirs(panel.STATUS_DIR)
+        with open(os.path.join(panel.STATUS_DIR, "s1.json"), "w", encoding="utf-8") as h:
+            json.dump({"context_window": {"context_window_size": 1_000_000, "used_percentage": 13, "current_usage": {"input_tokens": 2, "cache_read_input_tokens": 129998}},
+                       "model": {"display_name": "Demo 1"}, "cost": {"total_lines_added": 7, "total_lines_removed": 1}}, h)
+        d = panel.session_detail(x)
+        self.assertEqual((d["ctx"], d["size"], d["pct"], d["exact"]), (130000, 1_000_000, 13, True))
+        self.assertEqual((d["model_name"], d["lines"]), ("Demo 1", [7, 1]))
+
+    def test_programas_de_un_comando(self):
+        self.assertEqual(panel.shell_progs('export A=1; DBUS=x git -c a=b commit -m "x; rm y"'), {"git"})
+        self.assertEqual(panel.shell_progs('python3 -c "import a; b(c)" | jq .x'), {"python3", "jq"})
+        self.assertEqual(panel.shell_progs("for f in *; do echo $f; done"), set())
+        self.assertEqual(panel.shell_progs("timeout 30 gh run view; sudo -n apt list; cd ~/x/y"), {"gh", "apt"})
+        self.assertEqual(panel.shell_progs("if [ -f a ]; then npm test; fi"), {"npm"})
+        self.assertEqual(panel.shell_progs("./instalar.sh && sed -n 1p a"), {"instalar.sh", panel.SH_BASIC_NAME})
+
     def test_el_historial_conserva_lo_que_claude_code_borra(self):
         viejo, hoy = (HOY - timedelta(days=90)).date().isoformat(), HOY.date().isoformat()
         with open(panel.HISTORY, "w", encoding="utf-8") as h:

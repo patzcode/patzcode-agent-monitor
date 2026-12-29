@@ -139,9 +139,26 @@ def lateral():
 def panel(tab):
     return pagina(["filter.css", "dash.css"], ["filter.js", "settings.js", "dash.js"], dict(tab=tab, cards=dict(order=["ses", "lin", "hd", "sys"], hidden=[], size=dict(ses=[4, 7], lin=[2, 5], sys=[2, 5]))), dict(envia=COMUN), "#1f1f1f", extra="body{margin:0}")
 
+# Pull requests inventados (vista «Pull requests» del tablero de GitHub)
+def _pr(n, repo, title, review, checks, author, head, add, dele, revs=(), ok=(), issues=(), conflict=False, h=2):
+    return dict(id=f"pr{n}", number=n, title=title, url=f"https://ejemplo.com/pr/{n}", repo=f"org/tienda-{repo}", repoName=f"tienda-{repo}", state="open", draft=review == "draft",
+                createdAt=iso(h + 30), updatedAt=iso(h), author=author, head=head, base="main", add=add, dele=dele, files=max(1, add // 20), review=review,
+                conflict=conflict, checks=checks, comments=2, assignees=[], labels=[dict(name="backend", color="#4493f8")] if repo == "api" else [],
+                reviewers=list(revs), approvedBy=list(ok), issues=[dict(id=f"tienda-{repo}#{i}", title="un issue", url=f"https://ejemplo.com/i/{i}") for i in issues])
+PRS = dict(type="prs", which="pj", repos=["org/tienda-web", "org/tienda-api", "org/tienda-pagos"], total=dict(open=6, closed=40), at=int(AHORA * 1000), prs=[
+    _pr(212, "pagos", "Reintentos de webhooks con backoff exponencial", "changes", "fail", "leo", "leo/webhooks-reintentos", 184, 41, ["ana"], issues=[101]),
+    _pr(88, "api", "Paginación por cursor en /pedidos", "pending", "ok", "ana", "ana/cursor-pedidos", 96, 12, ["leo", "sofi"], issues=[57], h=5),
+    _pr(91, "api", "Caché de catálogo con invalidación por evento", "pending", "run", "sofi", "sofi/cache-catalogo", 240, 88, ["ana"], h=9),
+    _pr(340, "web", "Checkout en una sola página", "approved", "ok", "ana", "ana/checkout-1p", 512, 230, ["leo"], ["leo"], [118], h=1),
+    _pr(345, "web", "Modo oscuro en el panel de pedidos", "none", "ok", "leo", "leo/modo-oscuro", 64, 9, h=30, conflict=True),
+    _pr(213, "pagos", "Exportar conciliación a CSV", "draft", "", "sofi", "sofi/conciliacion-csv", 33, 0, h=50)])
+PRS["prs"] += [dict(_pr(200 + k, r, t, "approved", "ok", a, f"{a}/cambio-{k}", 20 * k, k, h=24 * k + 3), state=st, closedAt=iso(24 * k + 3))
+                for k, (r, t, a, st) in enumerate([("web", "Carrito persistente", "ana", "merged"), ("api", "Índices en pedidos", "leo", "merged"), ("pagos", "Prueba de Stripe v2", "sofi", "closed")], 1)]
+for x in PRS["prs"]: x["del"] = x.pop("dele")
+
 def tablero(vista="board", prov="", abrir=True):
     return pagina(["kanban.css"], ["vendor/marked.js", "vendor/purify.js", "kanban.js"], None,
-                  dict(responde=dict(ready=BOARD, detail=dict(type="detail", issue=DETALLE))), "#1f1f1f", body=(f'data-prov="{prov}" ' if prov else "") + "data-state='" + json.dumps(dict(mode=vista, dw=400)) + "'",
+                  dict(responde=dict(ready=BOARD, detail=dict(type="detail", issue=DETALLE), prs=PRS)), "#1f1f1f", body=(f'data-prov="{prov}" ' if prov else "") + "data-state='" + json.dumps(dict(mode=vista, dw=400)) + "'",
                   tras="setTimeout(()=>document.querySelector('[data-id=\"i101\"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),300)" if abrir else "")
 
 ICO = open(os.path.join(MEDIA, "icon-color.svg")).read()

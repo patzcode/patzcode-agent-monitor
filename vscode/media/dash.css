@@ -365,3 +365,7 @@ body.rsz-on, body.rsz-on * { cursor: nwse-resize !important; user-select: none; 
 .eup { color: var(--warn); cursor: pointer; font-size: .9em; text-decoration: none; } .eup:hover { text-decoration: underline; }
 /* Uso normal y montos: texto neutro y azul acero; amarillo y rojo solo al pasar los umbrales */
 .norm, .amt { color: var(--vscode-foreground); }
+
+/* Detalle de una sesión: dos columnas que apilan sus tarjetas, así no quedan huecos entre alturas distintas */
+.cols2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; }
+.cols2 > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

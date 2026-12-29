@@ -93,7 +93,7 @@ function usage(u) {
     return `<div class="sub-t">${title} <span class="dim">· 7 d / 30 d</span></div>` + rows.map(([n, c30, c7]) =>
       `<div class="row" title="${esc(n)}"><span class="name">${esc(n)}</span><span class="mini"><span class="${esc(cls)}" style="width:${Math.max(4, c30 / mx * 100)}%"></span></span><span class="dim num">${esc(c7)}</span><b class="num">${esc(c30)}</b></div>`).join('');
   };
-  html += top('Skills más usadas', u.skills, 'fill-p') + top('Conectores más usados', u.mcp, 'fill-b');
+  html += top('Skills más usadas', u.skills, 'fill-p') + top('Conectores más usados', u.mcp, 'fill-b') + top('Por terminal', u.sh || [], 'fill-b');
   return html;
 }
 
@@ -169,7 +169,7 @@ function render(d) {
     const [cls, ico, txt0] = STATUS[x.status] || ['dim', '○', x.status];
     const txt = x.status === 'waiting' && x.waiting_for ? `esperando ${x.waiting_for}` : txt0;
     const ag = (x.running ? `<span class="ok" title="${esc(x.running)} subagente${x.running === 1 ? '' : 's'} corriendo">▶ ${esc(x.running)}</span>` : '') + (x.waiting_shell ? ` <span class="warn" title="Agentes esperando un comando en segundo plano">◷ ${esc(x.waiting_shell)}</span>` : '') || (x.today_n ? `<span class="dim">${esc(x.today_n)} hoy</span>` : '');
-    ss += `<div class="ses"><div class="row click" data-act="session" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Ir a esta sesión: su panel en herdr o su terminal"><span class="${esc(cls)}" title="Estado: ${esc(txt)}">${ico}</span><b class="name">${esc(x.name)}${x.copies ? ` <span class="orange" title="Esta misma sesión está abierta en ${esc(x.copies + 1)} terminales">×${esc(x.copies + 1)}</span>` : ''}</b>${ag}<span class="amt r">${d.partial ? '<span class="sk inl" title="Calculando"></span>' : money(x.cost_today)}</span><span class="cp" data-act="copy" data-text="${esc(x.resume)}" title="Copiar: ${esc(x.resume)}">⧉</span></div>
+    ss += `<div class="ses"><div class="row click" data-act="session" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Ir a esta sesión: su panel en herdr o su terminal"><span class="${esc(cls)}" title="Estado: ${esc(txt)}">${ico}</span><b class="name">${esc(x.name)}${x.copies ? ` <span class="orange" title="Esta misma sesión está abierta en ${esc(x.copies + 1)} terminales">×${esc(x.copies + 1)}</span>` : ''}</b>${ag}<span class="amt r">${d.partial ? '<span class="sk inl" title="Calculando"></span>' : money(x.cost_today)}</span><span class="cp" data-act="detail" data-id="${esc(x.id)}" title="Detalle: contexto, tokens, costo y herramientas">ⓘ</span><span class="cp" data-act="copy" data-text="${esc(x.resume)}" title="Copiar: ${esc(x.resume)}">⧉</span></div>
       <div class="sub dim">${esc(txt)} · ${esc(x.quiet)}${x.version && x.version !== c.version ? ` · <span class="warn" title="Versión ${esc(x.version)}; la actual es ${esc(c.version)}. Ciérrala y retómala para actualizarla.">v${esc(x.version)}</span>` : ''}${x.herdr ? ` · <span class="blue" title="Corre dentro de la sesión «${esc(x.herdr)}» de herdr">herdr ${esc(x.herdr)}</span>` : ''}${x.cwd ? ` · <span class="faint">${esc(x.cwd)}</span>` : ''}</div>`;
     for (const a of x.agents) ss += `<div class="agent click" data-act="agent" data-id="${esc(a.id)}" data-name="${esc(a.type)}" title="${esc(a.desc)} · clic: ir a su sesión">${a.state === 'esperando shell' ? '<span class="warn" title="Esperando un comando suyo en segundo plano">◷</span>' : '<span class="ok">▶</span>'} <span class="type">${esc(a.type)}</span> <span class="desc">${esc(a.desc)}</span><span class="dim r">${money(a.cost)}</span></div>`;
     ss += '</div>';
@@ -496,6 +496,7 @@ app.addEventListener('click', e => {
   if (act === 'githubOpen') vscode.postMessage({ type: 'githubOpen', url: text });
   if (act === 'session' || act === 'agent') vscode.postMessage({ type: act, id, name });
   if (act === 'copy') vscode.postMessage({ type: 'copy', text });
+  if (act === 'detail') vscode.postMessage({ type: 'detail', id });
   if (act === 'hfold') {
     const f = state.hfold = state.hfold || {}, to = !f[name];
     if (e.altKey) for (const h of (lastData && lastData.herdr) || []) f[h.name] = to; else f[name] = to;

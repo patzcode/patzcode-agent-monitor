@@ -20,7 +20,7 @@ const adjuntos = require('./adjuntos');
 const vscodemem = require('./vscodemem');
 
 let proc = null, buf = '', last = null, view = null, status = null, sysStatus = null;
-let dash = null;
+let dash = null, sesPanel = null;
 let restartTimer = null, backoff = 2000, stopping = false, lastError = '';
 
 // ── Cómo se lanza panel.py ────────────────────────────────────────────────────────────────
@@ -154,7 +154,7 @@ function send(cmd) { if (proc && proc.stdin.writable) proc.stdin.write(cmd + '\n
 // Con la vista abierta se actualiza cada 3 s; cerrada, solo la barra de estado cada 5 s (los dos se configuran).
 const cfg = () => vscode.workspace.getConfiguration('panel360');
 function pace() {
-  const on = (view && view.visible) || (dash && dash.visible);
+  const on = (view && view.visible) || (dash && dash.visible) || (sesPanel && sesPanel.visible);
   send(on ? `fast ${cfg().get('refresh.visible', 3)}` : `slow ${cfg().get('refresh.hidden', 5)}`);
 }
 
@@ -288,6 +288,7 @@ function onData(d) {
 function post(msg) {
   if (view && view.visible) view.webview.postMessage(msg);
   if (dash && dash.visible) dash.webview.postMessage(msg);
+  if (sesPanel && sesPanel.visible && msg.type === 'data') sesPanel.webview.postMessage(msg);
 }
 
 const money = c => c >= 100 ? '$' + Math.round(c).toLocaleString('en-US') : '$' + c.toFixed(2);
@@ -375,6 +376,7 @@ class Provider {
       if (m.type === 'terminal') openDash();
       if (m.type === 'uiState' && m.s && typeof m.s === 'object') extCtx.globalState.update('panel360.ui.view', m.s);
       if (m.type === 'session') goSession(m.id);
+      if (m.type === 'detail') openSession(m.id);
       if (m.type === 'agent') goSession(sessionOfAgent(m.id));
       if (m.type === 'herdr') attachHerdr(m.name, m.pane);
       if (m.type === 'restart') vscode.commands.executeCommand('panel360.restartSessions');
@@ -506,6 +508,7 @@ function openDash(tab) {
     }
     if (m.type === 'refresh') { send('now'); sendLinear(0); }
     if (m.type === 'session') goSession(m.id);
+    if (m.type === 'detail') openSession(m.id);
     if (m.type === 'agent') goSession(sessionOfAgent(m.id));
     if (m.type === 'herdr') attachHerdr(m.name, m.pane);
       if (m.type === 'restart') vscode.commands.executeCommand('panel360.restartSessions');
@@ -524,6 +527,34 @@ function openDash(tab) {
   d.onDidChangeViewState(() => { pace(); if (d.visible) { send('now'); sendLinear(); } });
   d.onDidDispose(() => { if (dash === d) dash = null; pace(); });
   pace(); send('now');
+}
+
+// Detalle de una sesión de Claude Code en una pestaña (una sola: otra sesión reemplaza a la anterior):
+// contexto, tokens, costo y herramientas. Solo cifras y nombres que manda panel.py; nunca el texto de los mensajes.
+function openSession(id) {
+  const x = last && id && last.sessions.find(s => s.id === id);
+  if (!x) return;
+  const title = `Sesión · ${x.name}`;
+  if (sesPanel) { sesPanel.title = title; sesPanel.webview.postMessage({ type: 'show', id }); sesPanel.reveal(); return; }
+  const media = vscode.Uri.joinPath(extCtx.extensionUri, 'media');
+  const p = sesPanel = vscode.window.createWebviewPanel('panel360.session', title, vscode.ViewColumn.Active,
+    { enableScripts: true, retainContextWhenHidden: false, localResourceRoots: [media] });
+  p.iconPath = { light: vscode.Uri.joinPath(media, 'icon-light.svg'), dark: vscode.Uri.joinPath(media, 'icon-dark.svg') };
+  const nonce = require('crypto').randomBytes(16).toString('base64');
+  const css = p.webview.asWebviewUri(vscode.Uri.joinPath(media, 'dash.css')), js = p.webview.asWebviewUri(vscode.Uri.joinPath(media, 'sesion.js'));
+  const fjs = p.webview.asWebviewUri(vscode.Uri.joinPath(media, 'filter.js'));
+  p.webview.html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${p.webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="${css}"></head><body data-state="${attr({ id })}"><div id="app"><p style="padding:28px 24px;opacity:.6">Leyendo la sesión…</p></div><script nonce="${nonce}" src="${fjs}"></script><script nonce="${nonce}" src="${js}"></script></body></html>`;
+  p.webview.onDidReceiveMessage(m => {
+    if (m.type === 'ready') { p.webview.postMessage({ type: 'prefs', p: prefs() }); if (last) p.webview.postMessage({ type: 'data', d: last }); }
+    if (m.type === 'session') goSession(m.id);
+    if (m.type === 'copy' && m.text) vscode.env.clipboard.writeText(m.text).then(() => vscode.window.setStatusBarMessage(`$(copy) ${m.text} copiada`, 2500));
+    if (m.type === 'title' && m.name) p.title = `Sesión · ${m.name}`;
+  });
+  p.onDidChangeViewState(() => { pace(); if (p.visible && last) p.webview.postMessage({ type: 'data', d: last }); });
+  p.onDidDispose(() => { if (sesPanel === p) sesPanel = null; pace(); });
+  pace();
 }
 
 // Ir a una sesión de Claude Code: su panel en herdr; si no, la terminal de VS Code donde corre (subiendo por sus

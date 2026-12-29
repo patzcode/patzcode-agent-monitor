@@ -27,15 +27,25 @@ def datos():
     d["tailnet"] = dict(error="", devices=[dict(name="equipo", ip="100.64.0.1", online=True, me=True, os="linux", seen="", detail=""), dict(name="otro", ip="100.64.0.2", online=False, me=False, os="linux", seen="2 d", detail="")])
     d["agents"] = [dict(id=k, name=k, version="1.0", sessions=2, working=1, today=dict(tokens=3000, out=400, responses=2, cost=c), week=dict(tokens=9000, out=900, responses=6), per_day=[1, 2, 3, 4, 5, 6, 7],
                         limits=dict(five_hour=dict(pct=13, resets_in=6000), seven_day=dict(pct=40, resets_in=90000)), cost_note="nota", empty="", cost_7d=3.0, limits_age=300) for k, c in (("codex", None), ("opencode", 1.5))]
+    for x in d["sessions"]: x["detail"] = DETALLE_SES
     s = com[3]["s"]
     com += [dict(type="clickup", s=s), dict(type="github", s=dict(s, scope="Proyecto"))]
     return com
+
+DETALLE_SES = dict(tok=[30, 1500, 7400, 412300, 18.2, 40], sub=[2, 82, 991, 9081, 3.6, 10], n_sub=3, tools=[["Bash", 14], ["mcp__claude_ai_Linear__list", 4], ["Read", 2]],
+                   kinds=[["Terminal", 14], ["Conectores", 4]], mcp=[["Linear", 4]], sh=[["git", 9], ["leer o buscar texto", 5]], model="demo", ctx=31200,
+                   exact=True, size=200000, pct=16, age=4, model_name="Demo", effort="medium", lines=[18, 3], api_s=980)
 
 ARCHIVOS = dict(items=[dict(name="capturas/20260101_101010_a.png", path="/x/a.png", size=2000, mtime=1.7e12, src="data:image/png;base64,AA"), dict(name="b.txt", path="/x/b.txt", size=5, mtime=1.7e12)], count=3, total=2005, dir="/x")
 
 def detalle():
     d = copy.deepcopy(g.DETALLE); arch = lambda i, ext, mime: dict(id=i, title=f"archivo.{ext}", url=f"https://ejemplo.com/{i}.{ext}", file=True, mime=mime, ext=ext, size=10, by="Ana", date=g.iso(2))
     d["attachments"] = dict(nodes=[dict(id="a", title="documento", url="https://ejemplo.com/d"), arch("b", "png", "image/png"), arch("c", "zip", "application/zip")])
+    d["url"] = "https://ejemplo.com/i/101"
+    d["prFiles"] = dict(total=9, url="https://ejemplo.com/pr/files", nodes=[dict(path=p, add=a, dele=r, kind=k) for p, a, r, k in [
+        ("README.md", 3, 1, "MODIFIED"), ("assets/plantilla-tarea.svg", 143, 0, "ADDED"), ("docs/flujo.md", 3, 3, "MODIFIED"),
+        ("plugins/pagos/skills/platform/references/proveedor-de-pagos-con-nombre-largo.md", 4, 2, "MODIFIED"), ("viejo.txt", 0, 12, "DELETED"), ("src/a.js", 8, 8, "RENAMED")]])
+    for f in d["prFiles"]["nodes"]: f["del"] = f.pop("dele")
     d["children"] = dict(nodes=[dict(id="s1", identifier="T-1", title="sub", state=dict(name="x", type="started", color="#fff"), assignee=g.ANA)])
     d["parent"] = dict(id="p1", identifier="T-0", title="principal")
     d.update(type=dict(name="Bug", color="#f00"), risk=dict(name="High", es="alto", color="#f00"), fields=[dict(name="Frente", value="Web", color="#0f0")], milestone="Beta")
@@ -48,6 +58,7 @@ def detalle():
 
 def tablero():
     b = copy.deepcopy(g.BOARD); b["pending"] = 3
+    for k, i in enumerate(x for c in b["columns"] for x in c["issues"]): i["repo"] = ("org/tienda-web", "org/tienda-api")[k % 2]  # GitHub: filtro por repositorio
     b["projects"][0].update(state="started", progress=0.4, issueCount=9, lead=g.ANA, teams=dict(nodes=[dict(key="T", name="Equipo")]), startDate=g.dia(-9), targetDate=g.dia(9), description="texto", color="#fff", updatedAt=g.iso(4))
     for i in b["columns"][0]["issues"][:2]:
         i.update(type=dict(name="Bug", color="#f00"), risk=dict(name="High", es="alto", color="#f00"), fields=[dict(name="Frente", value="Web", color="#0f0")], parent=dict(id="p1", identifier="T-0", title="principal"))
@@ -66,7 +77,10 @@ def paginas():
     g.BOARD, g.DETALLE = tablero(), detalle()
     luego = [dict(type="moved", id="i102", identifier="TND-102", state=g.TAREAS[0]["state"]), dict(type="loading", name="Otro"), dict(type="projects", projects=g.BOARD["projects"], pending=4), dict(type="error", msg="algo falló")]
     for prov in ("", "clickup", "github"):
-        for v in ("board", "list") + (() if prov else ("projects",)): yield f"tablero {prov or 'linear'} {v}", g.tablero(v, prov, abrir=False), luego
+        for v in ("board", "list") + (() if prov else ("projects",)) + (("prs",) if prov == "github" else ()): yield f"tablero {prov or 'linear'} {v}", g.tablero(v, prov, abrir=False), luego
+    sid = com[1]["d"]["sessions"][0]["id"]
+    yield "detalle de sesión", g.pagina(["dash.css"], ["filter.js", "sesion.js"], None, dict(envia=com[:2]), "#1f1f1f",
+                                           body=f'data-state="{html.escape(json.dumps(dict(id=sid)))}"'), []  # el id llega como lo pasa la extensión
     yield "galería", g.pagina(["adjuntos.css"], ["adjuntos.js"], None, dict(envia=[dict(ARCHIVOS, type="bj-gal")]), "#111"), [dict(type="bj-error", text="algo falló")]
 
 # Corre antes que la página: guarda errores, vigila cada cambio y ensucia los mensajes
@@ -89,7 +103,7 @@ window.postMessage=m=>dispatchEvent(new MessageEvent('message',{data:m&&m.type?{
 # Corre al final: recorre menús, pestañas y tareas, manda los mensajes tardíos y deja el resultado
 DESPUES = """<pre id="res"></pre><script>setTimeout(async()=>{
  const w=ms=>new Promise(r=>setTimeout(r,ms)),visto=new Set(),clave=e=>e.tagName+JSON.stringify(e.dataset)+e.textContent.slice(0,15);
- const sel='[data-open],[data-kids],[data-pop],[data-range],[data-act=fold],[data-act=herdrFind],[data-act=herdrFilter],[data-act=open],[data-gb],summary,[data-step],[data-ob],[data-mode],[data-tab]';
+ const sel='[data-open],[data-kids],[data-pop],[data-range],[data-act=fold],[data-act=herdrFind],[data-act=herdrFilter],[data-act=open],[data-gb],summary,[data-step],[data-ob],[data-mode],[data-tab],[data-prst]';
  for(let v=0;v<80;v++){const e=sel.split(',').flatMap(s=>[...document.querySelectorAll(s)]).find(e=>!visto.has(clave(e)));if(!e)break;visto.add(clave(e));e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));await w(12);ver()}
  for(const m of %s){window.postMessage(m);await w(12);ver()}
  document.getElementById('res').textContent=JSON.stringify({max:__x.max,clics:visto.size,err:[...__x.err],col:[...__x.col.values()]});
@@ -112,7 +126,7 @@ def main():
     EXE = g.chromium(); P = list(paginas()); mal = 0
     with ThreadPoolExecutor(min(8, os.cpu_count() or 2)) as e: rs = list(e.map(correr, [(m, *p) for m in MODOS for p in P]))
     for modo, n, r in rs:
-        por = ["no terminó"] if r is None else ([f"{len(r['col'])} etiquetas coladas"] if r["col"] else []) + (["casi vacía"] if r["max"] < 60 else []) + (r["err"] if modo == "normal" else [])
+        por = ["no terminó"] if r is None else ([f"{len(r['col'])} etiquetas coladas"] if r["col"] else []) + (["casi vacía"] if r["max"] < 60 else []) + (["no mostró la sesión"] if "detalle" in n and r["max"] < 400 else []) + (r["err"] if modo == "normal" else [])
         if por or "-v" in sys.argv: print("✖" if por else "✔", f"{modo} · {n}", "·", r and f"{r['max']} letras, {r['clics']} clics", "·", "; ".join(por))
         if r: [print("    ", c.replace("\n", " ")) for c in r["col"][:8]]
         mal += bool(por)
