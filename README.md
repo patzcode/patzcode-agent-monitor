@@ -51,4 +51,4 @@ para lo que actives, como los tableros, y tus tokens quedan en el almacén segur
 ## Licencia
 
 [MIT](LICENSE). Proyecto independiente de PatzCode, sin relación con Anthropic, Linear, ClickUp ni GitHub; las capturas usan datos
-de ejemplo. Incluye [marked](https://github.com/markedjs/marked) y [DOMPurify](https://github.com/cure53/DOMPurify), con sus licencias.
+de ejemplo. Incluye [marked](https://github.com/markedjs/marked), [DOMPurify](https://github.com/cure53/DOMPurify) y [mermaid](https://github.com/mermaid-js/mermaid), con sus licencias.

@@ -39,7 +39,7 @@ vscode/limits.js      «Conectar límites»: installs statusline.py (stdlib) as 
 vscode/restart.js     restarts herdr sessions so their Claude agents move to the new version, keeping conversation and flags
 vscode/clickup.js     ClickUp REST v2 client; converts lists/tasks to the Linear-shaped data kanban.js expects (lists act as projects)
 vscode/github.js      GitHub GraphQL client for Projects v2: each Project is a project, its Status options are the columns; «mine» = open issues/PRs assigned to me
-vscode/media/         view.js/.css (sidebar), dash.js/.css (full panel tab: Resumen, Costos, Uso, Configuración), settings.js (Configuración tab, loaded before dash.js; reads/writes panel360.* settings through the extension), kanban.js/.css (board for both; `data-prov="clickup"`/`"github"` on `<body>` switches texts; `P.overview` (Linear only) enables the Projects view), vendor/ (marked, DOMPurify — do not edit)
+vscode/media/         view.js/.css (sidebar), dash.js/.css (full panel tab: Resumen, Costos, Uso, Configuración), settings.js (Configuración tab, loaded before dash.js; reads/writes panel360.* settings through the extension), kanban.js/.css (board for both; `data-prov="clickup"`/`"github"` on `<body>` switches texts; `P.overview` (Linear only) enables the Projects view), vendor/ (marked, DOMPurify, mermaid 11 — do not edit; mermaid loads lazily, securityLevel strict, output sanitized with DOMPurify)
 vscode/empaquetar.py  copies ../panel.py to server/ and builds the .vsix as a plain zip from package.json "files" (no vsce)
 vscode/instalar.sh    builds and installs locally and into ~/.vscode-server (Remote-SSH)
 vscode/publicar.sh    validates and packages with vsce (the .vsix is uploaded by hand to the Marketplace); --openvsx publishes to Open VSX
@@ -58,7 +58,7 @@ docs/capturas/        generar.py renders the README screenshots from the real vs
 | 5 h / weekly limits | `~/.cache/claude-status.d/*.json` (written by the user's status line; `vscode/limits.js` can install `vscode/statusline.py` as `~/.claude/panel360-statusline.py` and wrap the existing status line, only after a modal, with a `settings.json.panel360-antes` backup) |
 | Other coding agents | `other_agents()` in panel.py: Codex `~/.codex/sessions` (tokens + rate_limits), Gemini `~/.gemini/tmp/*/chats`, Copilot `~/.copilot/session-state/*/events.jsonl`, Cursor `~/.cursor/chats/*/*/store.db` (sessions only), OpenCode `opencode.db` (read-only) |
 | Background sessions | `claude agents --json --all` (every 10 s) |
-| herdr | `herdr session list --json`, `herdr --session X workspace list` / `agent list` (read-only); `herdr --session X status` (server version); `herdr --session X agent focus wN:pN` only when the user clicks an agent in the herdr list; `restart.js` stops and restarts sessions only after the user confirms (see Rules) |
+| herdr | `herdr session list --json`, `herdr --session X workspace list` / `agent list` / `pane list` (read-only; a pane's label, when set, is the agent's name); `herdr --session X status` (server version); `herdr --session X agent focus wN:pN` only when the user clicks an agent in the herdr list; `restart.js` stops and restarts sessions only after the user confirms (see Rules) |
 | Agent names (non-Claude) | herdr's terminal title; for `agy` (Antigravity CLI), `herdr --session X pane process-info` → the pid's open `presence/<conversation>.lock` → `title`/`preview` in `conversation_summaries.db` (sqlite, `mode=ro`). A shell-prompt title falls back to the agent type |
 | System, processes | `psutil`; temperature read directly from `/sys/class/hwmon` |
 | Machine, tailnet | `fastfetch --format json`, `tailscale status --json` (background threads) |
@@ -76,7 +76,7 @@ docs/capturas/        generar.py renders the README screenshots from the real vs
   `downloads.claude.ai/claude-code-releases/<channel>` (Claude's native installer source; npm's dist-tags lag
   behind it) and `api.github.com/repos/herdrdev/herdr/releases`. It sends nothing about the user.
 - **Never control herdr** (no `send-keys`, `prompt`, `pane` mutations) and never run bare `herdr` (opens the TUI).
-  Exceptions, all started by the user: `agent focus` on a click (only changes what is shown); `newsession.js` (the
+  Exceptions, all started by the user: `agent focus` on a click (only changes what is shown); `pane rename <pane> <label>` / `--clear` when the user edits an agent's name with ✎ in the herdr list (only the label herdr shows; validated session and pane, label ≤ 60 chars, no control characters or leading «-»); `newsession.js` (the
   «+» in the herdr list: starts `herdr --session X server`, `workspace create --cwd`, and optionally
   `agent start claude --kind claude`) and its «×» on each session (`session stop`, and `session delete` for
   «Eliminar», after a modal confirmation that lists what closes); and

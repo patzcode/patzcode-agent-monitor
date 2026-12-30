@@ -27,9 +27,17 @@ function label(f, mine) {
   return more ? `${who} · ${more} filtro${more === 1 ? '' : 's'}` : who;
 }
 
+// items: las tareas abiertas (sin terminadas ni canceladas) en forma corta, para listarlas, filtrarlas y agruparlas en la vista lateral
+const ORDER = { started: 0, unstarted: 1, backlog: 2, triage: 3 };
+const who = i => (i.assignees || (i.assignee ? [i.assignee] : [])).map(a => a.name).filter(Boolean);
+const where = i => i.project ? i.project.name : i.repo ? String(i.repo).split('/').pop() : '';
 function summarize(issues, f, me) {
   const list = issues.filter(i => pass(i, f, me));
-  return { started: list.filter(i => i.state.type === 'started'), unstarted: list.filter(i => i.state.type === 'unstarted').length };
+  const items = list.filter(i => !['completed', 'canceled'].includes(i.state.type))
+    .map((i, k) => ({ i, k })).sort((a, b) => (ORDER[a.i.state.type] ?? 9) - (ORDER[b.i.state.type] ?? 9) || a.k - b.k).slice(0, 300)
+    .map(({ i }) => ({ id: i.id, identifier: i.identifier || '', title: i.title, url: i.url, state: { name: i.state.name, type: i.state.type, color: i.state.color },
+      who: who(i), pj: where(i) }));
+  return { started: list.filter(i => i.state.type === 'started'), unstarted: list.filter(i => i.state.type === 'unstarted').length, items };
 }
 
 module.exports = { savedFilters, summarize, label };

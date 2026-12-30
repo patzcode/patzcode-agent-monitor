@@ -1,5 +1,23 @@
 # Cambios
 
+## 2026-12-29 · extensión 0.61.3 — tareas en la vista lateral, diagramas y secciones ajustables
+
+- **Tareas en la vista lateral** (Linear, ClickUp y GitHub): lo mismo que el tablero, con filtro En curso / Por hacer /
+  Todas y agrupación por estado, responsable o proyecto. Clic en una tarea abre su detalle en el tablero.
+- **Diagramas mermaid** en el detalle de una tarea: se dibujan en grises tomados del tema (sirven con cualquier color de
+  acento), a tamaño real con scroll lateral, clic para verlos en grande y «código» para ver el texto. Modo estricto y
+  resultado limpiado con DOMPurify; la librería va dentro de la extensión y solo se carga si hay un diagrama.
+- **Altura ajustable** en las secciones con lista de la vista lateral (herdr, Sesiones, En segundo plano, Adjuntos,
+  tareas y Más consumo): se arrastra su borde inferior y el resto se recorre con scroll interno; doble clic vuelve a la
+  altura completa. Cada sección recuerda su altura y el scroll no salta al refrescar.
+- **Renombrar un agente de herdr:** ✎ al pasar el mouse. Se guarda como etiqueta del panel en herdr (`pane rename`), sin
+  enviarle nada al agente; vacío vuelve al nombre automático.
+- **Pantalla dividida:** con el tablero angosto, la barra de filtros baja en filas, los issues de GitHub muestran solo
+  `#número` cuando hay un repo filtrado y el detalle de una tarea ocupa toda la vista.
+- **herdr:** el ícono de su pestaña de terminal toma el color de acento del tema.
+- **Arreglos:** Adjuntos ya no muestra scroll horizontal al achicarla; la vista lateral ya no guarda su estado en cada
+  refresco si nada cambió.
+
 ## 2026-12-29 · extensión 0.61.2 — imágenes que cargan con preloader
 
 (La 0.61.1 tiene el mismo contenido pero no llegó a publicarse: GitHub no asignó máquina macOS. Desde ahora macOS

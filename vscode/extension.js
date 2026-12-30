@@ -382,6 +382,7 @@ class Provider {
       if (m.type === 'restart') vscode.commands.executeCommand('panel360.restartSessions');
       if (m.type === 'herdrNew') vscode.commands.executeCommand('panel360.herdrNew');
       if (m.type === 'herdrRemove') vscode.commands.executeCommand('panel360.herdrRemove', m.name);
+      if (m.type === 'herdrRename') renamePane(m.name, m.pane, m.label);
       if (typeof m.type === 'string' && m.type.startsWith('bj-')) adjuntos.handle(m, x => v.webview.postMessage(x));
       if (m.type === 'updateNow') vscode.commands.executeCommand((last && (last.herdr || []).some(h => h.running)) ? 'panel360.restartSessions' : 'panel360.installUpdates');
       if (m.type === 'linear') vscode.commands.executeCommand('panel360.linear');
@@ -413,6 +414,7 @@ function clickupMessage(m) {
   if (m.type === 'github') vscode.commands.executeCommand('panel360.github');
   if (m.type === 'githubKey') vscode.commands.executeCommand('panel360.githubKey').then(() => sendLinear(0));
   if (m.type === 'githubOpen' && /^https:\/\/github\.com\//.test(m.url)) vscode.env.openExternal(vscode.Uri.parse(m.url));
+  if (m.type === 'boardIssue') ({ linear, clickup, github })[m.prov]?.openIssue(m.id);
 }
 setInterval(() => { if ((view && view.visible) || (dash && dash.visible)) sendLinear(); }, 120000);
 
@@ -514,6 +516,7 @@ function openDash(tab) {
       if (m.type === 'restart') vscode.commands.executeCommand('panel360.restartSessions');
       if (m.type === 'herdrNew') vscode.commands.executeCommand('panel360.herdrNew');
       if (m.type === 'herdrRemove') vscode.commands.executeCommand('panel360.herdrRemove', m.name);
+      if (m.type === 'herdrRename') renamePane(m.name, m.pane, m.label);
       if (m.type === 'updateNow') vscode.commands.executeCommand((last && (last.herdr || []).some(h => h.running)) ? 'panel360.restartSessions' : 'panel360.installUpdates');
     if (m.type === 'linear') vscode.commands.executeCommand('panel360.linear');
     if (m.type === 'linearKey') vscode.commands.executeCommand('panel360.linearKey').then(() => sendLinear(0));
@@ -612,6 +615,21 @@ function herdrFocus(name, pane) {
   return new Promise(res => cp.execFile(herdrBin(), ['--session', name, 'agent', 'focus', pane], { timeout: 3000 }, () => res()));
 }
 
+// Etiqueta de un panel de herdr (`pane rename`): solo cuando el usuario la edita en la lista. Cambia el nombre que se
+// muestra (también en el borde del panel en herdr); no envía nada al agente. Vacía, vuelve al nombre automático.
+function renamePane(name, pane, label) {
+  const ses = ((last && last.herdr) || []).find(h => h.running && h.name === name);
+  if (!ses || typeof pane !== 'string' || !/^w\d+:p\d+$/.test(pane) || !ses.agents.some(a => a.pane === pane)) return;
+  const text = String(label ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^-+\s*/, '').slice(0, 60);  // sin «-» inicial: herdr lo leería como opción
+  const args = ['--session', name, 'pane', 'rename', pane, ...(text ? [text] : ['--clear'])];
+  cp.execFile(herdrBin(), args, { timeout: 3000 }, (err, out) => {
+    let bad = err && (err.message || 'error');
+    try { const j = JSON.parse(out || '{}'); if (j.error) bad = j.error.message || j.error.code; } catch (_) { /* salida no JSON */ }
+    if (bad) vscode.window.showWarningMessage(`No se pudo renombrar el panel ${pane} de «${name}»: ${bad}`);
+    send('now');
+  });
+}
+
 async function attachHerdr(name, pane) {
   await herdrFocus(name, pane);
   const title = `herdr · ${name}`;
@@ -619,7 +637,8 @@ async function attachHerdr(name, pane) {
   if (t) { t.show(); return; }
   const cwd = await herdrCwd(name);
   vscode.window.createTerminal({ name: title, shellPath: herdrBin(), shellArgs: ['session', 'attach', name], cwd,
-    location: vscode.TerminalLocation.Editor, iconPath: new vscode.ThemeIcon('layout') }).show();
+    location: vscode.TerminalLocation.Editor, iconPath: new vscode.ThemeIcon('layout'),
+    color: new vscode.ThemeColor('terminal.ansiCyan') }).show();  // el ícono de la pestaña toma el color de acento del tema (en PatzCode, su azul o su rojo)
 }
 
 async function toggle() {

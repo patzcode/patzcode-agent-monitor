@@ -146,3 +146,42 @@ details { transition: opacity .12s; }
 .tr > .k { flex: 0 0 58px; color: var(--vscode-descriptionForeground); }
 .tr > .v { flex: 1 1 auto; min-width: 0; font-variant-numeric: tabular-nums; }
 .tr > .x { margin-left: auto; text-align: right; white-space: nowrap; } .tr > .x:empty { display: none; }
+
+/* Tareas de los tableros: filtro de estado, «Agrupar» y grupos con su cabecera */
+.tkbar { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; }
+.tseg { display: inline-flex; border: 1px solid var(--vscode-panel-border, rgba(128,128,128,.3)); border-radius: 3px; overflow: hidden; }
+.tseg button { border: 0; background: transparent; color: var(--vscode-descriptionForeground); padding: 1px 7px; font: inherit; font-size: .92em; cursor: pointer; }
+.tseg button[aria-pressed=true] { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.tseg button:not([aria-pressed=true]):hover { color: var(--vscode-foreground); }
+.tkg-w { position: relative; margin-left: auto; }
+.tkgb { border: 1px solid transparent; background: transparent; color: var(--vscode-descriptionForeground); font: inherit; font-size: .92em; padding: 1px 5px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+.tkgb:hover, .tkgb[aria-expanded=true] { color: var(--vscode-foreground); background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.15)); }
+.tkgb.on { color: var(--vscode-foreground); }
+.tkmenu { position: absolute; right: 0; top: calc(100% + 2px); z-index: 20; display: flex; flex-direction: column; min-width: 130px; padding: 3px;
+  background: var(--vscode-menu-background, var(--vscode-editorWidget-background)); border: 1px solid var(--vscode-menu-border, var(--vscode-panel-border, rgba(128,128,128,.3)));
+  border-radius: 3px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.tkmenu button { text-align: left; border: 0; background: transparent; color: var(--vscode-menu-foreground, var(--vscode-foreground)); font: inherit; padding: 3px 8px; border-radius: 2px; cursor: pointer; }
+.tkmenu button:hover { background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground)); color: var(--vscode-menu-selectionForeground, var(--vscode-foreground)); }
+.tkh { display: flex; align-items: center; gap: 5px; margin: 6px 0 1px; font-size: .9em; font-weight: 600; color: var(--vscode-descriptionForeground); }
+.tkh .dim { font-weight: 400; }
+.row.tk .tkd, .tkh .tkd { font-size: .7em; flex: none; }
+.row.tk .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tkm { display: inline-block; margin: 1px 0 2px 14px; font-size: .9em; }
+.tkfoot { margin-top: 6px; }
+
+/* Secciones con lista: altura ajustable con scroll interno (el borde inferior se arrastra) */
+.body.rzh { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; margin: 0 -4px; padding: 0 4px; }  /* los 4 px: el fondo al pasar el mouse (.click) */
+.body.rzh > :is(.fbar, .tkbar) { position: sticky; top: 0; z-index: 5; margin-top: 0; padding-top: 2px; padding-bottom: 4px; background: var(--vscode-sideBar-background, var(--vscode-editor-background, Canvas)); }
+.rzgrip { height: 6px; margin: 0 0 -6px; cursor: ns-resize; position: relative; touch-action: none; }
+.rzgrip::after { content: ''; position: absolute; left: 35%; right: 35%; top: 2px; height: 2px; border-radius: 1px; background: var(--dim); opacity: 0; transition: opacity .12s; }
+details:hover > .rzgrip::after { opacity: .35; }
+.rzgrip:hover::after, .rzgrip.on::after { opacity: .9; background: var(--vscode-focusBorder, var(--brand)); }
+.body.rzh + .rzgrip { border-top: 1px dashed var(--track); }
+details:not([open]) > .rzgrip { display: none; }
+
+/* Renombrar un panel de herdr */
+.agent .ren-b { opacity: 0; }
+.agent:hover .ren-b, .agent .ren-b:focus-visible { opacity: .75; }
+.agent.editing { cursor: default; }
+input.ren { flex: 1 1 auto; min-width: 60px; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-focusBorder, var(--brand)); border-radius: 2px; padding: 0 4px; outline: none; }
+.agent.editing > .dim.r, .agent.editing > .ren-b { display: none; } .agent.editing > input.ren { flex: 1 1 0; }

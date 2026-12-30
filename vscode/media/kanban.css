@@ -568,3 +568,34 @@ h3 .fsum { font-weight: 400; font-size: .85em; margin-left: 6px; }
 h3 .fsall { font-weight: 400; font-size: .85em; float: right; }
 /* PR con el detalle abierto (lista angosta): el número sigue a la vista */
 @container lista (max-width: 560px) { .github .lrow.prrow { grid-template-columns: 22px 46px minmax(0, 1fr) 0 0 46px 22px; } }
+
+/* Pantalla dividida (panel angosto): buscador y «Vista» en la primera línea, los filtros en fila debajo;
+   en el selector de vista solo la opción activa muestra su nombre */
+@media (max-width: 640px) {
+  .fbar { flex-wrap: wrap; }
+  .fbar > .sbox { flex: 1 1 0; min-width: 0; }
+  .fbar > .sbox input[type=search] { width: 100%; min-width: 0; }
+  .fbar > .fsep { display: none; }
+  .fbar > .fright { order: 2; }
+  .fbar > .fgroup { order: 3; flex: 1 1 100%; }
+  .top .seg > span:not(.on) .sl, .top .seg > span.on .sl.lg { display: none; }
+  .top .seg > span.on .ss { display: inline; }
+}
+.seg .ss { display: none; }
+@container lista (max-width: 560px) { .github .lrow { grid-template-columns: 22px 52px minmax(0, 1fr) 0 0 62px 22px; } }
+/* Panel angosto (pantalla dividida): el detalle ocupa toda la vista, alto y ancho; se cierra con × o Esc */
+@media (max-width: 700px) {
+  .detail { position: fixed; inset: 0; z-index: 30; flex-basis: auto !important; width: auto; max-width: none; min-width: 0; border-left: 0; }
+  .detail .grip { display: none; }
+  .detail .dbody { flex: 1; min-height: 0; }
+}
+
+/* Diagramas mermaid en la descripción y los comentarios */
+.mmd { position: relative; margin: 8px 0; padding: 10px; border: 1px solid var(--track); border-radius: 3px; overflow-x: auto; cursor: zoom-in; }
+.mmd svg { display: block; max-width: none; height: auto; margin: 0 auto; }  /* tamaño natural: si es ancho, se desplaza de lado */
+.mmd.ipend { display: block; height: 160px; padding: 0; cursor: default; }
+.mmd:hover .iacts { opacity: 1; }
+.mmd .iacts button { width: auto; padding: 0 7px; font-size: .85em; }
+.mmd:has(pre) { cursor: default; padding: 0; border: 0; }
+.mmd:has(pre) .iacts { opacity: 1; }
+.mmderr { color: var(--vscode-descriptionForeground); font-size: .9em; margin-bottom: 4px; }

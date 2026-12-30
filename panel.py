@@ -666,7 +666,8 @@ _hbin = {"t": 0, "v": None}
 HERDR_ST = {"working": "trabajando", "blocked": "esperando", "idle": "inactiva", "done": "terminado", "unknown": "—"}
 def herdr_sessions(every=5):
     """Sesiones de herdr (multiplexor para agentes) con sus espacios y agentes. Solo lee: `session list`,
-    `workspace list` y `agent list` por el socket local (~5 ms cada uno). Vacío si herdr no está instalado."""
+    `workspace list`, `agent list` y `pane list` (la etiqueta que el usuario le puso a cada panel) por el socket
+    local (~5 ms cada uno). Vacío si herdr no está instalado."""
     if time.time() - _herdr["t"] < every: return _herdr["list"]
     _herdr["t"] = time.time()
     if not herdr_bin(): _herdr["list"] = []; return []
@@ -680,7 +681,10 @@ def herdr_sessions(every=5):
             h["workspaces"] = [{"label": w.get("label", ""), "tabs": w.get("tab_count", 0), "panes": w.get("pane_count", 0),
                                 "status": w.get("agent_status", "unknown")}
                                for w in run("--session", h["name"], "workspace", "list").get("result", {}).get("workspaces", [])]
-            h["agents"] = [{"agent": a.get("agent", "?"), "title": agent_title(h["name"], a, run),
+            labels = {x.get("pane_id"): (x.get("label") or "").strip()
+                      for x in run("--session", h["name"], "pane", "list").get("result", {}).get("panes", [])}
+            h["agents"] = [{"agent": a.get("agent", "?"), "label": labels.get(a.get("pane_id"), ""),
+                            "title": labels.get(a.get("pane_id")) or agent_title(h["name"], a, run),
                             "status": a.get("agent_status", "unknown"), "cwd": a.get("cwd", ""), "pane": a.get("pane_id", ""),
                             "focused": bool(a.get("focused")),
                             "claude": (a.get("agent_session") or {}).get("value") if a.get("agent") == "claude" else None,
@@ -1926,7 +1930,7 @@ def serve():
             except ValueError: n = None
             if word == "fast": every = n or 3.0; break
             if word == "slow": every = n or 5.0
-            if word == "now": break
+            if word == "now": _herdr["t"] = 0; break  # p. ej. tras renombrar un panel: herdr se relee ya
 
 def open_at(args):
     """panel --session ID / --agent ID: abre directo en esa pantalla, con Inicio (y la sesión) detrás para volver."""

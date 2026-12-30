@@ -553,6 +553,7 @@ function open() {
 <script nonce="${nonce}" src="${u('kanban.js')}"></script></body></html>`;
   panel.webview.onDidReceiveMessage(m => {
     if (m.type === 'ready') refresh(m.which || current);
+    if (m.type === 'ready' && wantOpen) { post({ type: 'openIssue', id: wantOpen }); wantOpen = null; }
     if (m.type === 'refresh') refresh(m.which || current, true);
     if (m.type === 'select') refresh(m.which);
     if (m.type === 'move') move(m.id, m.column);
@@ -619,4 +620,13 @@ function register(context) {
 
 const hasKey = async () => !!(await ctx.secrets.get(KEY));
 
-module.exports = { register, summary, onSummary, hasKey };
+// Desde la vista lateral: abre (o trae al frente) el tablero y, en él, el detalle de una tarea. Si el panel recién se crea,
+// el pedido espera a que la página avise que está lista.
+let wantOpen = null;
+function openIssue(id) {
+  if (typeof id !== 'string' || !id) return;
+  if (panel) { panel.reveal(); post({ type: 'openIssue', id }); return; }
+  wantOpen = id; open();
+}
+
+module.exports = { register, summary, onSummary, hasKey, openIssue };

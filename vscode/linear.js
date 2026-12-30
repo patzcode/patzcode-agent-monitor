@@ -268,6 +268,7 @@ function open() {
   panel.webview.onDidReceiveMessage(m => {
     if (m.type === 'refresh') teamStates.clear();  // ↻: vuelve a pedir también los estados de cada equipo
     if (m.type === 'ready' || m.type === 'refresh') refresh(m.which || current);
+    if (m.type === 'ready' && wantOpen) { post({ type: 'openIssue', id: wantOpen }); wantOpen = null; }
     if (m.type === 'select') refresh(m.which);
     if (m.type === 'move') move(m.id, m.column);
     if (m.type === 'images') for (const url of (m.urls || []).slice(0, 30)) image(url).then(data => post({ type: 'image', url, data }));
@@ -343,4 +344,13 @@ function register(context) {
 // ¿Hay API key guardada? (para el diagnóstico; no consulta Linear)
 const hasKey = async () => !!(await ctx.secrets.get(KEY));
 
-module.exports = { register, summary, onSummary, hasKey };
+// Desde la vista lateral: abre (o trae al frente) el tablero y, en él, el detalle de una tarea. Si el panel recién se crea,
+// el pedido espera a que la página avise que está lista.
+let wantOpen = null;
+function openIssue(id) {
+  if (typeof id !== 'string' || !id) return;
+  if (panel) { panel.reveal(); post({ type: 'openIssue', id }); return; }
+  wantOpen = id; open();
+}
+
+module.exports = { register, summary, onSummary, hasKey, openIssue };

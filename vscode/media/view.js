@@ -35,7 +35,16 @@ const kv = (label, val) => `<div class="kv"><span class="k">${esc(label)}</span>
 function section(id, title, body, note = '') {
   if (prefs.hidden.includes(id)) return '';
   const open = !state.closed[id];
-  return `<details data-id="${id}" ${open ? 'open' : ''}><summary draggable="true" title="Clic para plegar · arrastra para mover la sección"><span class="grab" aria-hidden="true">⠿</span><span class="t t-${id}">${esc(title)}</span>${note ? `<span class="note">${note}</span>` : ''}</summary><div class="body">${body}</div></details>`;
+  // Las secciones con lista pueden achicarse arrastrando su borde inferior; el resto del contenido se desplaza por dentro
+  const rz = RESIZABLE.includes(id), h = rz && (state.h || {})[id];
+  return `<details data-id="${id}" ${open ? 'open' : ''}><summary draggable="true" title="Clic para plegar · arrastra para mover la sección"><span class="grab" aria-hidden="true">⠿</span><span class="t t-${id}">${esc(title)}</span>${note ? `<span class="note">${note}</span>` : ''}</summary><div class="body${rz ? ' rz' : ''}${h ? ' rzh' : ''}"${h ? ` style="max-height:${h}px"` : ''}>${body}</div>${rz ? `<div class="rzgrip" data-rz="${id}" title="Arrastra para cambiar la altura · doble clic: altura completa" aria-hidden="true"></div>` : ''}</details>`;
+}
+const RESIZABLE = ['herdr', 'sesiones', 'jobs', 'adjuntos', 'top', 'linear', 'clickup', 'github'];
+// Redibuja conservando el scroll interno de las secciones achicadas
+function paint(html) {
+  const keep = {}; app.querySelectorAll('details[data-id] > .body.rzh').forEach(b => { keep[b.parentElement.dataset.id] = b.scrollTop; });
+  app.innerHTML = html;
+  for (const [id, top] of Object.entries(keep)) { const b = app.querySelector(`details[data-id="${id}"] > .body`); if (b) b.scrollTop = top; }
 }
 
 // Buscador y filtro de herdr (media/filter.js), al comienzo de su sección
@@ -99,7 +108,7 @@ function usage(u) {
 
 let lastData = null, linearSum = null, clickupSum = null, githubSum = null;
 const DEFAULT_ORDER = ['claude', 'sesiones', 'jobs', 'herdr', 'adjuntos', 'linear', 'clickup', 'github', 'uso', 'sistema', 'tailnet', 'top', 'equipo'];
-let dragging = null, pendingRender = false;
+let dragging = null, pendingRender = false, sizing = null, renaming = null;
 const saveState = () => { vscode.setState(state); vscode.postMessage({ type: 'uiState', s: state }); };
 function render(d) {
   lastData = d;
@@ -211,7 +220,7 @@ function render(d) {
       hh += `<div class="ses${h.running ? '' : ' faint'}${fold ? ' folded' : ''}"><div class="row${h.running ? ' click' : ''}" data-h="${esc(h.name)}" data-st="${fold ? [...new Set(h.agents.map(a => stOf(a)[0]))].join(' ') : ''}" ${h.running ? `data-act="herdr" data-name="${esc(h.name)}" title="Entrar a esta sesión en una terminal de VS Code"` : 'title="Detenida"'}><span class="hf${h.agents.length ? '' : ' none'}" data-act="hfold" data-name="${esc(h.name)}" title="${fold ? 'Mostrar' : 'Ocultar'} sus agentes · Alt+clic: todas las sesiones">›</span><span class="${busy ? 'ok' : h.running ? '' : 'faint'}" title="${busy ? 'Algún agente trabajando' : h.running ? 'Activa, sin agentes trabajando' : 'Detenida'}">${busy ? '●' : h.running ? '○' : '·'}</span><b class="name">${esc(h.name)}</b><span class="dim r" title="${esc(ws)}">${!h.running ? 'detenida' : cnt || esc(ws)}</span><span class="cp rm" data-act="herdrRemove" data-name="${esc(h.name)}" title="${h.running ? 'Detener o eliminar esta sesión' : 'Eliminar esta sesión'}">×</span><span class="cp" data-act="copy" data-text="${esc(h.attach)}" title="Copiar: ${esc(h.attach)}">⧉</span></div>`;
       if (!fold) for (const a of h.agents) {
         const [cls, txt, on, job] = stOf(a);
-        hh += `<div class="agent click" data-st="${esc(cls)}" data-act="herdr" data-name="${esc(h.name)}" data-pane="${esc(a.pane)}" title="Ir a este agente: abre la sesión «${esc(h.name)}» en su tab y panel (${esc(a.pane)})"><span class="${esc(cls)}" title="Agente ${esc(txt)}">${on ? '▶' : '○'}</span> <span class="type">${esc(a.title)}</span> <span class="${esc(cls)}${job ? ' via' : ''}"${job ? ` title="${esc(job.tip)}"` : ''}>${esc(txt)}</span><span class="dim r" title="Panel ${esc(a.pane)} en herdr">${esc(a.agent)}</span></div>`;
+        hh += `<div class="agent click" data-st="${esc(cls)}" data-act="herdr" data-name="${esc(h.name)}" data-pane="${esc(a.pane)}" title="Ir a este agente: abre la sesión «${esc(h.name)}» en su tab y panel (${esc(a.pane)})"><span class="${esc(cls)}" title="Agente ${esc(txt)}">${on ? '▶' : '○'}</span> <span class="type">${esc(a.title)}</span> <span class="${esc(cls)}${job ? ' via' : ''}"${job ? ` title="${esc(job.tip)}"` : ''}>${esc(txt)}</span><span class="dim r" title="Panel ${esc(a.pane)} en herdr">${esc(a.agent)}</span><span class="cp ren-b" data-act="herdrRen" data-name="${esc(h.name)}" data-pane="${esc(a.pane)}" title="Renombrar este panel${a.label ? '' : ' (hoy usa el título de su terminal)'}">✎</span></div>`;
       }
       hh += '</div>';
     }
@@ -220,40 +229,14 @@ function render(d) {
     out.push(section('herdr', `herdr (${live} de ${d.herdr.length})`, hh, flt.button(d) + '<button class="addbtn" data-act="herdrNew" title="Nueva sesión de herdr" aria-label="Nueva sesión de herdr">+</button>'));
   }
 
-  // Linear: lo mismo que el tablero (su proyecto y filtros), en curso; el detalle está en el tablero, en una pestaña
+  // Tableros (Linear, ClickUp, GitHub): lo mismo que el tablero (su proyecto y filtros), con filtro por estado y agrupación;
+  // clic en una tarea abre el tablero con su detalle
   if (linearSum) {
-    let ll = '';
-    if (!linearSum.connected) ll = '<p class="faint">Muestra tus issues y un tablero kanban de tus proyectos.</p><a class="link" data-act="linearKey">conectar Linear…</a>';
-    else {
-      if (linearSum.error) ll += `<p class="bad">${esc(linearSum.error)}</p>`;
-      const st = linearSum.started || [];
-      for (const i of st.slice(0, 8)) ll += `<div class="row click" data-act="linearOpen" data-text="${esc(i.url)}" title="${esc(i.title)} · abrir en Linear"><span style="color:${esc(i.state.color)}">◐</span><span class="dim mono">${esc(i.identifier)}</span><span class="name">${esc(i.title)}</span></div>`;
-      if (!st.length && !linearSum.error) ll += '<p class="faint">nada en curso</p>';
-      if (st.length > 8) ll += `<p class="faint">y ${st.length - 8} más en curso</p>`;
-      ll += `<div class="row"><a class="link" data-act="linear">abrir el tablero ↗</a><span class="dim r">${esc(linearSum.unstarted || 0)} por hacer</span></div>`;
-    }
-    out.push(section('linear', linearSum.connected ? `Linear · en curso (${(linearSum.started || []).length})` : 'Linear', ll, linearSum.connected ? sumNote(linearSum, 'asignados a mí') : ''));
+    if (!linearSum.connected) out.push(section('linear', 'Linear', '<p class="faint">Muestra tus issues y un tablero kanban de tus proyectos.</p><a class="link" data-act="linearKey">conectar Linear…</a>'));
+    else out.push(boardTasks('linear', 'Linear', linearSum, 'Proyecto', 'asignados a mí'));
   }
-
-  // ClickUp: lo mismo que el tablero, en curso (solo si está conectado; se conecta desde Configuración o la paleta de comandos)
-  if (clickupSum && clickupSum.connected) {
-    let cc = clickupSum.error ? `<p class="bad">${esc(clickupSum.error)}</p>` : '';
-    const st = clickupSum.started || [];
-    for (const i of st.slice(0, 8)) cc += `<div class="row click" data-act="clickupOpen" data-text="${esc(i.url)}" title="${esc(i.title)} · ${esc(i.state.name)} · abrir en ClickUp"><span style="color:${esc(i.state.color)}">◐</span><span class="name">${esc(i.title)}</span><span class="dim r">${esc(i.project ? i.project.name : '')}</span></div>`;
-    if (!st.length && !clickupSum.error) cc += '<p class="faint">nada en curso</p>';
-    if (st.length > 8) cc += `<p class="faint">y ${st.length - 8} más en curso</p>`;
-    cc += `<div class="row"><a class="link" data-act="clickup">abrir el tablero ↗</a><span class="dim r">${esc(clickupSum.unstarted || 0)} por hacer</span></div>`;
-    out.push(section('clickup', `ClickUp · en curso (${st.length})`, cc, sumNote(clickupSum, 'asignadas a mí')));
-  }
-  // GitHub: lo mismo para el Project elegido en su tablero (o mis issues y PR abiertos)
-  if (githubSum && githubSum.connected) {
-    let gc = githubSum.error ? `<p class="bad">${esc(githubSum.error)}</p>` : '';
-    const st = githubSum.started || [];
-    for (const i of st.slice(0, 8)) gc += `<div class="row click" data-act="githubOpen" data-text="${esc(i.url)}" title="${esc(i.identifier)} · ${esc(i.title)} · ${esc(i.state.name)} · abrir en GitHub"><span style="color:${esc(i.state.color)}">◐</span><span class="name">${esc(i.title)}</span><span class="dim r">${esc(i.identifier)}</span></div>`;
-    if (!st.length && !githubSum.error) gc += '<p class="faint">nada en curso</p>';
-    gc += `<div class="row"><a class="link" data-act="github">abrir el tablero ↗</a><span class="dim r">${esc(githubSum.unstarted || 0)} por hacer</span></div>`;
-    out.push(section('github', `GitHub · en curso (${st.length})`, gc, sumNote(githubSum, 'asignados a mí')));
-  }
+  if (clickupSum && clickupSum.connected) out.push(boardTasks('clickup', 'ClickUp', clickupSum, 'Lista', 'asignadas a mí'));
+  if (githubSum && githubSum.connected) out.push(boardTasks('github', 'GitHub', githubSum, 'Repositorio', 'asignados a mí'));
 
   // Uso: diagrama de cuadritos y lo más usado
   if (d.uso) out.push(section('uso', 'Uso', d.partial ? '<div class="sk"></div><div class="sk" style="width:70%"></div>' : usage(d.uso), 'tokens por día'));
@@ -292,10 +275,10 @@ function render(d) {
   const pos = id => { const i = (state.order || []).indexOf(id); return i < 0 ? 1000 + DEFAULT_ORDER.indexOf(id) : i; };
   const ordered = out.filter(Boolean).map(h => [h.match(/data-id="([^"]+)"/)[1], h]).sort((a, b) => pos(a[0]) - pos(b[0])).map(x => x[1]);
   ordered.push(`<p class="foot faint">actualizado ${t.toLocaleTimeString('es-CL')}${state.order ? ' · <a class="link" data-act="resetOrder" title="Volver al orden de siempre">orden original</a>' : ''}</p>`);
-  if (dragging) { pendingRender = true; return; }  // no se redibuja a mitad de un arrastre
+  if (dragging || sizing || renaming) { pendingRender = true; return; }  // no se redibuja a mitad de un arrastre
   if (flt.busy) return;
   flt.hold();
-  app.innerHTML = ordered.join('');
+  paint(ordered.join(''));
   flt.apply(d);
 }
 
@@ -307,7 +290,7 @@ function renderLoading() {
   const out = [section('claude', 'Claude Code', skRow('5 h', 62) + skRow('Semana', 62) + skTiles() + skTable()), section('sesiones', 'Sesiones', sk(2)), section('herdr', 'herdr', sk(3)), traySection(), section('sistema', 'Sistema', sk(5))];
   const pos = id => { const i = (state.order || []).indexOf(id); return i < 0 ? 1000 + DEFAULT_ORDER.indexOf(id) : i; };
   const ordered = out.filter(Boolean).map(h => [h.match(/data-id="([^"]+)"/)[1], h]).sort((a, b) => pos(a[0]) - pos(b[0])).map(x => x[1]);
-  app.innerHTML = ordered.join('') + '<p class="foot faint">leyendo los registros de Claude Code…</p>';
+  paint(ordered.join('') + '<p class="foot faint">leyendo los registros de Claude Code…</p>');
 }
 
 // al cambiar el ancho de la barra lateral se vuelve a dibujar con las semanas que quepan
@@ -324,6 +307,38 @@ const trayWaits = new Map();
 const trayDown = new Map(), downs = new Map();  // nombre → avance de la descarga; id → { name, parts }
 const human2 = b => b >= 1 << 30 ? (b / (1 << 30)).toFixed(1) + ' GB' : b >= 1 << 20 ? (b / (1 << 20)).toFixed(1) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : esc(b) + ' B';
 const ago2 = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'recién' : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
+// Tareas de un tablero en la vista lateral. Estado: En curso · Por hacer · Todas (abiertas). Agrupar por estado, responsable,
+// proyecto (lista o repo) o sin agrupar. Lo elegido se guarda por tablero. Clic en una tarea: el tablero se abre con su detalle.
+const TK_ST = [['started', 'En curso', 'en curso'], ['todo', 'Por hacer', 'por hacer'], ['all', 'Todas', 'abiertas']];
+let tkMenu = '';  // tablero cuyo menú «Agrupar» está abierto (se mantiene entre redibujos)
+const PER_GROUP = 6;
+function boardTasks(prov, name, sum, pjName, def) {
+  const cfg = (state.tk || {})[prov] || {}, st = cfg.st || 'started', g = cfg.g || 'state';
+  const GROUPS = [['state', 'Estado'], ['who', 'Responsable'], ['pj', pjName], ['none', 'Sin agrupar']];
+  const all = sum.items || (sum.started || []).map(i => ({ ...i, who: [], pj: '' }));
+  const items = st === 'all' ? all : all.filter(i => (i.state.type === 'started') === (st === 'started'));
+  const row = i => `<div class="row click tk" data-act="boardIssue" data-id="${esc(i.id)}" data-name="${prov}" title="${esc(i.identifier ? i.identifier + ' · ' : '')}${esc(i.title)} · ${esc(i.state.name)}${i.who.length ? ' · ' + esc(i.who.join(', ')) : ''}\nClic para ver el detalle en el tablero"><span class="tkd" style="color:${esc(i.state.color)}">●</span><span class="name">${esc(i.title)}</span>${i.identifier && !i.identifier.startsWith('#') || prov !== 'clickup' ? `<span class="dim r mono">${esc(i.identifier)}</span>` : ''}</div>`;
+  const more = n => n > 0 ? `<a class="link tkm" data-act="${prov}" title="Abrir el tablero">y ${n} más</a>` : '';
+  let body = sum.error ? `<p class="bad">${esc(sum.error)}</p>` : '';
+  const gl = GROUPS.find(x => x[0] === g) || GROUPS[0];
+  body += `<div class="tkbar"><span class="tseg" role="group" aria-label="Estado">${TK_ST.map(([v, l]) => `<button data-act="tkSt" data-name="${prov}" data-text="${v}" aria-pressed="${st === v}">${l}</button>`).join('')}</span>`
+    + `<span class="tkg-w"><button class="tkgb${g !== 'state' ? ' on' : ''}" data-act="tkMenu" data-name="${prov}" title="Agrupar las tareas" aria-expanded="${tkMenu === prov}">${gl[0] === 'none' ? 'Sin agrupar' : 'por ' + esc(gl[1].toLowerCase())} ▾</button>`
+    + (tkMenu === prov ? `<span class="tkmenu" role="menu">${GROUPS.map(([v, l]) => `<button role="menuitemradio" aria-checked="${g === v}" data-act="tkG" data-name="${prov}" data-text="${v}">${g === v ? '✓ ' : ''}${esc(l)}</button>`).join('')}</span>` : '') + '</span></div>';
+  if (!items.length && !sum.error) body += `<p class="faint">nada ${TK_ST.find(x => x[0] === st)[2]}</p>`;
+  else if (g === 'none') { body += items.slice(0, 12).map(row).join('') + more(items.length - 12); }
+  else {
+    const key = i => g === 'state' ? i.state.name : g === 'who' ? (i.who[0] || 'Sin responsable') : (i.pj || `Sin ${pjName.toLowerCase()}`);
+    const groups = new Map();
+    for (const i of items) { const k = key(i); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); }
+    for (const [k, xs] of groups) {
+      const dot = g === 'state' ? `<span class="tkd" style="color:${esc(xs[0].state.color)}">●</span>` : '';
+      body += `<div class="tkh">${dot}<span>${esc(k)}</span><span class="dim">${xs.length}</span></div>` + xs.slice(0, PER_GROUP).map(row).join('') + more(xs.length - PER_GROUP);
+    }
+  }
+  if (sum.connected) body += `<div class="row tkfoot"><a class="link" data-act="${prov}">abrir el tablero ↗</a><span class="dim r">${esc(all.filter(i => i.state.type !== 'started').length || sum.unstarted || 0)} por hacer</span></div>`;
+  return section(prov, `${name} · ${TK_ST.find(x => x[0] === st)[2]} (${items.length})`, body, sumNote(sum, def));
+}
+
 // Nota de la sección de un tablero: su proyecto o lista y a quién filtra, como en el tablero
 const sumNote = (x, def) => `<span title="Lo mismo que muestra el tablero: ${esc(x.scope || 'mis tareas')} · ${esc(x.note || def)}">${esc([x.scope, x.note || def].filter(Boolean).join(' · '))}</span>`;
 // «carpeta/archivo»: la carpeta en tenue, el archivo sin el sello de fecha
@@ -479,9 +494,14 @@ window.addEventListener('message', e => {
 app.addEventListener('toggle', e => {
   const id = e.target.dataset && e.target.dataset.id;
   if (!id) return;
+  if (!!state.closed[id] === !e.target.open) return;  // al redibujar se dispara sin cambios: no se guarda de nuevo
   state.closed[id] = !e.target.open; saveState();
 }, true);
+// El menú «Agrupar» de las tareas se cierra con un clic fuera o con Esc
+document.addEventListener('click', e => { if (tkMenu && !e.target.closest('.tkg-w')) { tkMenu = ''; if (lastData) render(lastData); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && tkMenu) { tkMenu = ''; if (lastData) render(lastData); } });
 app.addEventListener('click', e => {
+  if (e.target.closest('input.ren')) return;  // escribiendo el nombre de un panel
   const a = e.target.closest('[data-act]');
   if (!a) return;
   if (a.closest('summary')) e.preventDefault();  // un botón en el título no pliega la sección
@@ -494,6 +514,9 @@ app.addEventListener('click', e => {
   if (act === 'clickupOpen') vscode.postMessage({ type: 'clickupOpen', url: text });
   if (act === 'github') vscode.postMessage({ type: 'github' });
   if (act === 'githubOpen') vscode.postMessage({ type: 'githubOpen', url: text });
+  if (act === 'boardIssue') vscode.postMessage({ type: 'boardIssue', prov: name, id });
+  if (act === 'tkSt' || act === 'tkG') { const t = (state.tk ||= {}); t[name] = { ...(t[name] || {}), [act === 'tkSt' ? 'st' : 'g']: text }; tkMenu = ''; saveState(); if (lastData) render(lastData); }
+  if (act === 'tkMenu') { tkMenu = tkMenu === name ? '' : name; if (lastData) render(lastData); }
   if (act === 'session' || act === 'agent') vscode.postMessage({ type: act, id, name });
   if (act === 'copy') vscode.postMessage({ type: 'copy', text });
   if (act === 'detail') vscode.postMessage({ type: 'detail', id });
@@ -510,6 +533,7 @@ app.addEventListener('click', e => {
     flt[act === 'herdrFind' ? 'toggle' : 'menuToggle'](shut ? true : undefined);
   }
   if (act === 'herdrRemove') vscode.postMessage({ type: 'herdrRemove', name });
+  if (act === 'herdrRen') { e.stopPropagation(); startRename(a.closest('.agent'), name, pane); }
   if (act === 'bjCopy') vscode.postMessage({ type: 'bj-copy', path: text });
   if (act === 'bjDown' && !trayDown.has(name)) { const id = 'd' + Date.now(); downs.set(id, { name, parts: [] }); trayDown.set(name, '…'); trayRepaint(); vscode.postMessage({ type: 'bj-down', id, name }); }
   if (act === 'bjGallery') vscode.postMessage({ type: 'bj-gallery' });
@@ -567,3 +591,56 @@ app.addEventListener('dragend', () => {
 app.addEventListener('click', e => {
   if (e.target.closest('[data-act="resetOrder"]')) { e.stopPropagation(); delete state.order; saveState(); if (lastData) render(lastData); }
 }, true);
+
+// ── Altura de las secciones con lista: se arrastra el borde inferior; doble clic vuelve a la altura completa ──
+app.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.rzgrip'); if (!g || e.button !== 0) return;
+  const body = g.previousElementSibling; e.preventDefault();
+  sizing = { id: g.dataset.rz, body, y: e.clientY, h: body.getBoundingClientRect().height, full: body.scrollHeight };
+  g.setPointerCapture(e.pointerId); g.classList.add('on');
+});
+app.addEventListener('pointermove', e => {
+  if (!sizing) return;
+  const h = Math.round(Math.max(72, Math.min(sizing.full, sizing.h + e.clientY - sizing.y)));
+  sizing.cur = h; sizing.body.style.maxHeight = h + 'px'; sizing.body.classList.add('rzh');
+});
+const rzEnd = () => {
+  if (!sizing) return;
+  const { id, cur, full } = sizing; sizing = null;
+  app.querySelectorAll('.rzgrip.on').forEach(x => x.classList.remove('on'));
+  if (cur != null) { const hs = state.h = state.h || {}; if (cur >= full - 2) delete hs[id]; else hs[id] = cur; saveState(); }
+  if (pendingRender && lastData) { pendingRender = false; render(lastData); }
+};
+app.addEventListener('pointerup', rzEnd);
+app.addEventListener('pointercancel', rzEnd);
+app.addEventListener('dblclick', e => {
+  const g = e.target.closest('.rzgrip'); if (!g) return;
+  if (state.h) { delete state.h[g.dataset.rz]; saveState(); }
+  trayRepaint();
+});
+
+// ── Renombrar un panel de herdr: ✎ abre el nombre para editarlo; Enter o salir del campo guarda, Esc cancela ──
+function startRename(row, name, pane) {
+  if (!row || renaming) return;
+  const span = row.querySelector('.type'), ag = ((lastData && lastData.herdr) || []).find(h => h.name === name)?.agents.find(x => x.pane === pane);
+  if (!span || !ag) return;
+  renaming = { name, pane };
+  const inp = document.createElement('input');
+  inp.className = 'ren'; inp.maxLength = 60; inp.value = ag.label || ag.title || ''; inp.spellcheck = false;
+  inp.placeholder = 'nombre automático'; inp.title = 'Enter guarda · Esc cancela · vacío vuelve al nombre automático';
+  inp.setAttribute('aria-label', `Nombre del panel ${pane} en ${name}`);
+  span.replaceWith(inp); row.classList.add('editing'); inp.focus(); inp.select();
+  let done = false;
+  const finish = save => {
+    if (done) return; done = true; renaming = null;
+    const v = inp.value.replace(/\s+/g, ' ').trim();
+    if (save && v !== (ag.label || ag.title || '').trim()) {
+      ag.label = v; if (v) ag.title = v;  // se ve al tiro; la próxima lectura de herdr lo confirma
+      vscode.postMessage({ type: 'herdrRename', name, pane, label: v });
+    }
+    pendingRender = false; if (lastData) render(lastData);
+  };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); finish(true); } if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
+  inp.addEventListener('blur', () => finish(true));
+  for (const ev of ['mousedown', 'dblclick']) inp.addEventListener(ev, e => e.stopPropagation());
+}

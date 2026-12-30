@@ -57,7 +57,8 @@ const metaChips = i => [
   ...(i.fields || []).filter(isCat).slice(0, 2).map(f => tchip(f.value, f.color, `${f.name}: ${f.value}`)),
 ].join('');
 // Identificador a mostrar: el corto si lo hay (GitHub quita el prefijo común de los repos); el completo va en el tooltip
-const sid = i => i.shortId || i.identifier;
+// Con un solo repositorio filtrado basta el número (#12): el nombre del repo ya está en el filtro
+const sid = i => P.name === 'GitHub' && ui.f.repo.length === 1 && /#\d+$/.test(i.identifier || '') ? i.identifier.slice(i.identifier.lastIndexOf('#')) : i.shortId || i.identifier;
 const initials = n => String(n || '?').split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 const save = () => {
   const s = { q: ui.q, f: ui.f, showDone: ui.showDone, hidden: [...ui.hidden], fold: ui.fold, autoFold: ui.autoFold, mode: ui.mode, lfold: ui.lfold, groupBy: ui.groupBy, dw: ui.dw, sort: ui.sort, recent: ui.recent, subs: ui.subs, prState: ui.prState, kflip: [...ui.kflip].slice(-200) };
@@ -156,6 +157,72 @@ function mdBasic(src) {
 // Markdown completo (GFM: tablas, listas anidadas, tareas, citas, código) con marked, limpiado con DOMPurify.
 // Los enlaces se abren en el navegador; las imágenes las descarga la extensión (las de Linear piden la API key).
 const imgCache = {}, imgAsked = new Set();
+
+// Diagramas mermaid (```mermaid en la descripción o un comentario): se dibujan aquí, sin red, con mermaid incluido en la
+// extensión (media/vendor), que se carga solo la primera vez que aparece uno. Toman los colores del tema; mientras se dibujan
+// muestran el mismo recuadro con brillo que las imágenes, y si el diagrama tiene un error queda el código con un aviso.
+// Clic en el diagrama: se abre en grande en el visor. «código» alterna entre el dibujo y el texto.
+const ME = document.currentScript;
+const mmd = { lib: null, svg: {}, queue: [], busy: false, src: new Set(), seq: 0 };
+const mmdKey = src => { let h = 5381; const t = mmdTheme().sig + src; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return 'mmd:' + (h >>> 0).toString(36); };
+// Colores del diagrama: grises mezclados del texto y el fondo del tema, sin su acento (en un tema rojo, todo se veía rojo)
+const mmdRgb = c => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = c; const h = x.fillStyle;
+  if (h[0] === '#') return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const m = h.match(/[\d.]+/g) || [0, 0, 0]; return m.slice(0, 3).map(Number); };
+const mmdMix = (a, b, t) => { const p = mmdRgb(a), q = mmdRgb(b); return '#' + p.map((v, i) => Math.round(v * t + q[i] * (1 - t)).toString(16).padStart(2, '0')).join(''); };
+function mmdTheme() {
+  const cs = getComputedStyle(document.body), v = (k, d) => (cs.getPropertyValue(k) || '').trim() || d;
+  const bg = v('--vscode-editor-background', '#1f1f1f'), fg = v('--vscode-foreground', '#cccccc');
+  const box = mmdMix(fg, bg, .06), line = mmdMix(fg, bg, .55), bd = mmdMix(fg, bg, .38), soft = mmdMix(fg, bg, .2);
+  const dark = document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast') && !document.body.classList.contains('vscode-high-contrast-light');
+  return { sig: [bg, fg].join(), dark, vars: { darkMode: dark, background: bg, fontFamily: v('--vscode-font-family', 'sans-serif'), fontSize: '13px',
+    primaryColor: box, primaryTextColor: fg, primaryBorderColor: bd, secondaryColor: box, secondaryBorderColor: bd, tertiaryColor: bg, tertiaryBorderColor: soft,
+    lineColor: line, textColor: fg, clusterBkg: mmdMix(fg, bg, .03), clusterBorder: soft, edgeLabelBackground: bg, nodeBorder: bd, mainBkg: box, titleColor: fg,
+    noteBkgColor: box, noteTextColor: fg, noteBorderColor: bd, actorBorder: bd, actorBkg: box, signalColor: line, labelBoxBorderColor: bd } };
+}
+function mermaidBlock(pre) {
+  const src = pre.textContent.replace(/\n$/, ''), k = mmdKey(src), svg = mmd.svg[k], showSrc = mmd.src.has(k);
+  const w = document.createElement('div'); w.className = 'mmd'; pre.removeAttribute('data-mmd');
+  const bar = `<span class="iacts"><button data-mmdsrc="${k}" title="${showSrc ? 'Ver el diagrama' : 'Ver el código del diagrama'}">${showSrc ? 'diagrama' : 'código'}</button></span>`;
+  if (svg === '' || showSrc) { w.innerHTML = (svg === '' ? '<div class="mmderr">No se pudo dibujar este diagrama; abajo está su código.</div>' : '') + (svg ? bar : ''); w.appendChild(pre.cloneNode(true)); }
+  else if (svg) { w.dataset.img = k; w.title = 'Clic para ver el diagrama en grande'; w.innerHTML = svg + bar; }
+  else { w.classList.add('ipend'); w.title = 'Dibujando el diagrama…'; if (!mmd.queue.some(x => x.k === k)) mmd.queue.push({ k, src }); setTimeout(mmdPump, 0); }
+  pre.replaceWith(w);
+}
+function mmdLoad() {
+  if (mmd.lib) return mmd.lib;
+  return mmd.lib = new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = ME.src.replace(/kanban\.js(\?.*)?$/, 'vendor/mermaid.min.js'); s.nonce = ME.nonce;
+    s.onload = () => window.mermaid ? ok(window.mermaid) : ko(new Error('mermaid no cargó')); s.onerror = () => ko(new Error('mermaid no cargó'));
+    document.head.appendChild(s);
+  });
+}
+async function mmdPump() {
+  if (mmd.busy || !mmd.queue.length) return;
+  mmd.busy = true;
+  try {
+    const m = await mmdLoad(), th = mmdTheme();
+    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', themeVariables: th.vars, htmlLabels: true, fontFamily: th.vars.fontFamily,
+      flowchart: { htmlLabels: true, useMaxWidth: false }, sequence: { useMaxWidth: false }, er: { useMaxWidth: false }, gantt: { useMaxWidth: false }, class: { useMaxWidth: false }, state: { useMaxWidth: false } });
+    while (mmd.queue.length) {
+      const { k, src } = mmd.queue.shift();
+      try {
+        const { svg } = await m.render('mmd' + (++mmd.seq), src);
+        // mermaid ya limpia las etiquetas (strict); igual pasa por DOMPurify antes de entrar a la página
+        mmd.svg[k] = DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true, html: true }, ADD_TAGS: ['foreignObject', 'style'],
+          HTML_INTEGRATION_POINTS: { foreignobject: true }, FORBID_TAGS: ['script', 'iframe', 'form', 'input', 'button', 'textarea', 'select'] });
+        // Para el visor en grande: el mismo SVG como imagen, serializado como XML (con sus espacios de nombres) y con fondo
+        const box = document.createElement('div'); box.innerHTML = mmd.svg[k]; const el = box.querySelector('svg');
+        if (el) { el.style.backgroundColor = mmdTheme().vars.background; imgCache[k] = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(el)))); }
+      } catch (_) { mmd.svg[k] = ''; document.getElementById('dmmd' + mmd.seq)?.remove(); }
+    }
+  } catch (_) { for (const { k } of mmd.queue.splice(0)) mmd.svg[k] = ''; }
+  mmd.busy = false;
+  if (lastDetail && ui.openId === lastDetail.id) {
+    const b = document.querySelector('.detail .dbody'), sc = b ? b.scrollTop : 0;
+    detailHtml = renderDetail(lastDetail); render();
+    const b2 = document.querySelector('.detail .dbody'); if (b2) b2.scrollTop = sc;
+  }
+}
 let lastDetail = null;
 // Secciones plegables de Linear: «+++ Título» … «+++» → <details><summary>Título</summary>…</details>
 // (se pueden anidar; una sección sin cierre se cierra al final del texto)
@@ -192,7 +259,7 @@ function fitColumns(tb) {
 
 function md(src) {
   if (!window.marked || !window.DOMPurify) return mdBasic(src);
-  const html = DOMPurify.sanitize(marked.parse(collapsibles(src), { gfm: true, breaks: true }),
+  const html = DOMPurify.sanitize(marked.parse(collapsibles(src), { gfm: true, breaks: true }).replace(/<pre><code class="language-mermaid">/g, '<pre data-mmd="1"><code>'),
     { FORBID_TAGS: ['style', 'form', 'iframe', 'button', 'textarea', 'select'], FORBID_ATTR: ['style', 'class', 'id'] });
   const t = document.createElement('template');
   t.innerHTML = html;
@@ -226,6 +293,7 @@ function md(src) {
     else if (imgCache[u] === '') { w.className = 'imgw ifail'; w.dataset.url = u; w.title = u; w.textContent = 'No se pudo cargar la imagen · abrir ↗'; }
     else { w.className = 'imgw ipend'; w.title = 'Cargando la imagen…'; if (!imgAsked.has(u)) { imgAsked.add(u); want.push(u); } }
   });
+  t.content.querySelectorAll('pre[data-mmd]').forEach(pre => mermaidBlock(pre));
   t.content.querySelectorAll('input').forEach(i => i.setAttribute('disabled', ''));
   t.content.querySelectorAll('table').forEach(tb => {
     const w = document.createElement('div'); w.className = 'tablewrap'; tb.replaceWith(w); w.appendChild(tb);
@@ -336,6 +404,7 @@ function renderDetail(i, err) {
     </div>`;
 }
 
+let wantOpen = null;
 function openDetail(id) {
   ui.openId = id; lastDetail = null; detailHtml = renderDetail(null);
   vscode.postMessage({ type: 'detail', id });
@@ -804,7 +873,7 @@ function paint() {
   const nf = nActive();
   const at = new Date(data.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
   app.innerHTML = `<div class="top"><h1>${P.name}</h1>${picker()}${copyName()}
-    <span class="seg"><span class="${ui.mode === 'board' ? 'on' : ''}" data-mode="board" title="Vista tablero">▦ Tablero</span><span class="${ui.mode === 'list' ? 'on' : ''}" data-mode="list" title="Vista lista">☰ Lista</span>${P.name === 'GitHub' ? `<span class="${ui.mode === 'prs' ? 'on' : ''}" data-mode="prs" title="Pull requests abiertos de los repos de este tablero">⇄ Pull requests</span>` : ''}${P.overview ? `<span class="${ui.mode === 'projects' ? 'on' : ''}" data-mode="projects" title="Proyectos y sus milestones">◆ Proyectos</span>` : ''}</span>
+    <span class="seg"><span class="${ui.mode === 'board' ? 'on' : ''}" data-mode="board" title="Vista tablero">▦ <span class="sl">Tablero</span></span><span class="${ui.mode === 'list' ? 'on' : ''}" data-mode="list" title="Vista lista">☰ <span class="sl">Lista</span></span>${P.name === 'GitHub' ? `<span class="${ui.mode === 'prs' ? 'on' : ''}" data-mode="prs" title="Pull requests abiertos de los repos de este tablero">⇄ <span class="sl lg">Pull requests</span><span class="ss">PR</span></span>` : ''}${P.overview ? `<span class="${ui.mode === 'projects' ? 'on' : ''}" data-mode="projects" title="Proyectos y sus milestones">◆ <span class="sl">Proyectos</span></span>` : ''}</span>
     <span class="meta" title="${ui.mode === 'projects' ? '' : `${P.many[0].toUpperCase() + P.many.slice(1)} a la vista con los filtros puestos · `}cuenta conectada · última actualización">${ui.mode === 'projects' ? '' : ui.mode === 'prs' ? (prsHere() ? `<b>${prsShown().length}</b> PR ${ui.prState === 'open' ? 'abiertos' : 'cerrados'} · ` : '') : `<b>${total}</b> ${total === 1 ? P.one : P.many} · `}${esc(data.me.name)} · ${at}</span>
     <button id="ref" class="icon" title="Actualizar (también se actualiza solo mientras está a la vista)"><span>↻</span></button></div>
     ${ui.mode !== 'projects' && (pr || prog.total) ? `<div class="proj">${pr && pr.path ? `<span title="Dónde está en ClickUp">${esc(pr.path)}</span>` : ''}${pr && pr.lead ? `<span title="Líder del proyecto">líder: ${esc(pr.lead.name)}</span>` : ''}${pr && pr.teams ? `<span title="Equipos del proyecto">${(pr.teams.nodes || []).map(t => esc(t.key)).join(' · ')}</span>` : ''}
@@ -956,7 +1025,7 @@ const downs = new Map(); let downN = 0;
 function download(url, name, isImg) {
   if (isImg && imgCache[url]) {
     const b = dataBlob(imgCache[url]), ext = (b.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
-    let n = name || fileName(url); if (!/\.\w{2,5}$/.test(n)) n += '.' + ext;
+    let n = name || (url.startsWith('mmd:') ? 'diagrama.svg' : fileName(url)); if (!/\.\w{2,5}$/.test(n)) n += '.' + ext;
     saveBlob(b, n); return toast('✓ Descargada: ' + n);
   }
   const id = 'd' + (++downN); downs.set(id, name || fileName(url, 'adjunto'));
@@ -996,6 +1065,14 @@ window.addEventListener('message', e => {
     for (const [id, column] of localMoves) moveLocal(id, column);
     render(!!app.querySelector('.card, .lrow'));
     settle('board');
+  }
+  // Clic en una tarea de la vista lateral: el detalle se abre aquí apenas el tablero tenga sus datos
+  if (m.type === 'openIssue' && typeof m.id === 'string') wantOpen = m.id;
+  if (wantOpen && data && (m.type === 'openIssue' || m.type === 'data')) {
+    const id = wantOpen; wantOpen = null;
+    if (ui.mode !== 'board' && ui.mode !== 'list') ui.mode = 'list';
+    openDetail(id);
+    requestAnimationFrame(() => { const r = document.querySelector(`[data-open="${CSS.escape(id)}"]`); if (r) r.scrollIntoView({ block: 'nearest' }); });
   }
   if (m.type === 'moved') {
     localMoves.delete(m.id);
@@ -1114,6 +1191,8 @@ app.addEventListener('click', e => {
   if (icp) { e.stopPropagation(); return copyImage(icp.dataset.icopy); }
   const idn = t.closest('[data-idown]');
   if (idn) { e.stopPropagation(); return download(idn.dataset.idown, idn.dataset.iname, !!idn.dataset.iimg); }
+  const ms = t.closest('[data-mmdsrc]');
+  if (ms) { e.stopPropagation(); const k = ms.dataset.mmdsrc; if (mmd.src.has(k)) mmd.src.delete(k); else mmd.src.add(k); detailHtml = renderDetail(lastDetail); render(); return; }
   const im = t.closest('[data-img]');
   if (im) return viewer(im.dataset.img);
   const op = t.closest('[data-open]');
@@ -1175,6 +1254,8 @@ function viewer(url) {
     v.querySelector('img').setAttribute('src', imgCache[list[i]]);
     v.querySelector('.vimg').classList.add('fit');
     const c = v.querySelector('.vcount'); if (c) c.textContent = `${i + 1} / ${list.length}`;
+    const dia = list[i].startsWith('mmd:');  // un diagrama: solo descargar (SVG); no tiene dirección propia que abrir
+    v.querySelector('[data-vopen]').hidden = dia; v.querySelector('[data-vcopy]').hidden = dia;
   };
   v.go = d => { if (many) { i = (i + d + list.length) % list.length; show(); } };
   show();

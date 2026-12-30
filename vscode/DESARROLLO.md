@@ -21,7 +21,7 @@ Para desinstalar: `code --uninstall-extension patzcode.panel-360` (y lo mismo co
 - `linear.js`: API de Linear (GraphQL), tablero, detalle, imágenes y resumen de la barra lateral.
 - `media/view.js` y `media/view.css`: la vista lateral.
 - `media/kanban.js` y `media/kanban.css`: el tablero, la lista, los proyectos, el detalle y el visor.
-- `media/vendor/`: marked y DOMPurify con sus licencias.
+- `media/vendor/`: marked, DOMPurify y mermaid (11.x, se carga solo cuando una tarea tiene un diagrama) con sus licencias.
 - `server/panel.py`: copia de `../panel.py` que arma `empaquetar.py` (no se edita a mano; no va en git).
 - `empaquetar.py`: arma el `.vsix` sin herramientas extra. `instalar.sh`: empaqueta e instala en local y remoto.
 

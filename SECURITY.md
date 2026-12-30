@@ -11,6 +11,6 @@ Se corrige sobre la última versión publicada.
 
 - Los tokens de Linear, ClickUp y GitHub quedan en el almacén seguro de VS Code y cada uno se envía solo a su servicio.
 - Los registros de tus agentes se leen en tu equipo. No hay telemetría.
-- El contenido de las tareas se limpia con DOMPurify y las vistas usan una política de contenido estricta.
-- La extensión no tiene dependencias de npm en ejecución; las dos librerías que incluye están en `vscode/media/vendor/`.
+- El contenido de las tareas se limpia con DOMPurify y las vistas usan una política de contenido estricta. Los diagramas mermaid se dibujan en modo estricto y su resultado también pasa por DOMPurify.
+- La extensión no tiene dependencias de npm en ejecución; las tres librerías que incluye están en `vscode/media/vendor/`.
 - Se publica sin tokens guardados y con aprobación manual.

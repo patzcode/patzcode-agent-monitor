@@ -158,7 +158,7 @@ for x in PRS["prs"]: x["del"] = x.pop("dele")
 
 def tablero(vista="board", prov="", abrir=True):
     return pagina(["kanban.css"], ["vendor/marked.js", "vendor/purify.js", "kanban.js"], None,
-                  dict(responde=dict(ready=BOARD, detail=dict(type="detail", issue=DETALLE), prs=PRS)), "#1f1f1f", body=(f'data-prov="{prov}" ' if prov else "") + "data-state='" + json.dumps(dict(mode=vista, dw=400)) + "'",
+                  dict(responde=dict(ready=BOARD, detail=dict(type="detail", issue=DETALLE), prs=PRS)), "#1f1f1f", body=(f'class="{prov}" data-prov="{prov}" ' if prov else "") + "data-state='" + json.dumps(dict(mode=vista, dw=400)) + "'",
                   tras="setTimeout(()=>document.querySelector('[data-id=\"i101\"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),300)" if abrir else "")
 
 ICO = open(os.path.join(MEDIA, "icon-color.svg")).read()
